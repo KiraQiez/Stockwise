@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Identity\AccountStatus;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -91,7 +92,7 @@ test('email verification status is unchanged when the email address is unchanged
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('user can delete their account', function () {
+test('user can deactivate their account and preserve its history', function () {
     $user = User::factory()->create();
 
     $response = $this
@@ -105,7 +106,8 @@ test('user can delete their account', function () {
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    expect($user->fresh()->status)->toBe(AccountStatus::Inactive);
+    $this->assertDatabaseHas('audit_records', ['action' => 'user.deactivated', 'subject_id' => $user->id]);
 });
 
 test('correct password must be provided to delete account', function () {

@@ -1,5 +1,4 @@
 import { Link } from '@inertiajs/react';
-import { LayoutGrid } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -14,18 +13,11 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
-
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
+import { useApplicationNavigation } from '@/hooks/use-application-navigation';
 
 export function AppSidebar() {
     const { setOpenMobile } = useSidebar();
+    const mainNavItems = useApplicationNavigation();
 
     return (
         <Sidebar collapsible="icon" variant="inset">

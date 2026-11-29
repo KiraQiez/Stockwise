@@ -6,11 +6,14 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import TwoFactorSettings from '@/features/identity/two-factor-settings';
+import type { MfaState } from '@/features/identity/two-factor-settings';
 import { edit } from '@/routes/security';
 
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    mfa?: MfaState;
 };
 
 export default function Security(props: Props) {
@@ -117,6 +120,7 @@ export default function Security(props: Props) {
                         </>
                     )}
                 </Form>
+                {props.mfa && <TwoFactorSettings state={props.mfa} />}
             </div>
         </>
     );

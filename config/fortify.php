@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\GuardFortifyRoutes;
 use Laravel\Fortify\Features;
 
 return [
@@ -101,7 +102,7 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', GuardFortifyRoutes::class],
 
     /*
     |--------------------------------------------------------------------------
@@ -116,6 +117,7 @@ return [
 
     'limiters' => [
         'login' => 'login',
+        'two-factor' => 'two-factor',
     ],
 
     /*
@@ -146,6 +148,10 @@ return [
         Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
+        Features::twoFactorAuthentication([
+            'confirm' => true,
+            'confirmPassword' => true,
+        ]),
     ],
 
 ];

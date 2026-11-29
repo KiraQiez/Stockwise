@@ -15,6 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -36,7 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
 
     /**
      * Get the attributes that should be cast.
@@ -49,6 +50,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'status' => AccountStatus::class,
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -57,6 +59,15 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->status === AccountStatus::Active
             && $this->hasVerifiedEmail()
             && $this->getPermissionsViaRoles()->contains('name', $capability->value);
+    }
+
+    public function hasAdministrativeCapability(): bool
+    {
+        return array_any(Capability::cases(), fn (Capability $capability): bool => (
+            str_starts_with($capability->value, 'users.')
+            || str_starts_with($capability->value, 'roles.')
+            || $capability === Capability::ViewAudit
+        ) && $this->hasCapability($capability));
     }
 
     public function markEmailAsVerified(): bool

@@ -73,7 +73,7 @@ export default function Profile() {
 
                                 <InputError
                                     className="mt-2"
-                                    message={errors.email}
+                                    message={errors.email ?? errors.account}
                                 />
                             </div>
 
