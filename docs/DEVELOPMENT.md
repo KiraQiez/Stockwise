@@ -2,7 +2,7 @@
 
 ## Local setup
 
-For a fresh checkout, use PHP 8.5, Composer 2, Node 22.18+ on the Node 22 line, and npm. Provision a disposable local PostgreSQL 18 development database if working against the target setup. Keep its credentials in the local environment and select a distinct database for tests. Follow the setup commands below only for a fresh environment or where the named step is needed.
+Use PHP 8.5 with `pdo_pgsql`, Composer 2, Node 22.18+ on the Node 22 line, and npm. Start your local PostgreSQL 18 installation, such as Flock, and create a `stockwise` development database. Adjust the host, port, and credentials in `.env` to match your installation. Run only the steps needed for your checkout.
 
 ```bash
 composer install
@@ -13,9 +13,27 @@ npm ci
 npm run build
 ```
 
-Before generating a key, confirm the environment has no established application key. Before migrating, configure `DB_CONNECTION=pgsql` and the local database connection for PostgreSQL, or prepare the local SQLite database file for the starter defaults. Verify that the database is the intended local target. The starter's `composer setup` also installs dependencies, generates a key, migrates with `--force`, and builds assets. Use individual steps when continuing an existing setup.
+Generate a key only when the environment has no established application key. Verify the intended local database before migrating. Use the individual steps when continuing an existing setup.
 
 Run `composer run dev` for the registered local processes and inspect them with `php artisan dev list --no-interaction`. Resolve the project URL with Boost before sharing it. Review the [test and CI commands](../.ai/reference/TESTING.md#quality-gate) and run the narrowest relevant tests before broader checks.
+
+## Test database
+
+Using a local PostgreSQL administrator, create a dedicated login role and disposable database. For a local installation that requires password authentication, set the role password interactively with `\password stockwise_test` in `psql` and put it in your ignored `.env.testing`.
+
+```sql
+CREATE ROLE stockwise_test LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+CREATE DATABASE stockwise_test OWNER stockwise_test;
+```
+
+```bash
+cp -n .env.testing.example .env.testing
+php artisan key:generate --env=testing --no-interaction
+php artisan config:clear --no-interaction
+vendor/bin/pest --compact
+```
+
+Set the test server's loopback host and port in `.env.testing`. Generate the test key on first setup. Keep `DB_URL` empty so it cannot override the dedicated database target. Run one suite at a time against this database. Feature tests refresh its schema.
 
 ## Troubleshooting
 
