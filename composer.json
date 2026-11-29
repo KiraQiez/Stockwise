@@ -71,10 +71,10 @@
             "phpstan analyse"
         ],
         "test": [
-            "@php artisan config:clear --ansi",
+            "@php artisan config:clear --ansi --no-interaction",
             "@lint:check",
             "@types:check",
-            "@php artisan test"
+            "@php vendor/bin/pest --compact"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

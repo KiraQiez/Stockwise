@@ -1,6 +1,6 @@
 # Testing
 
-StockWise uses Pest with Laravel’s test harness, Inertia assertions, Vite+ and TypeScript. The starter uses SQLite for feature tests. Phase 1 changes database-backed development and CI coverage to disposable PostgreSQL 18 databases. Use factories for persistent test data and run module tests independently.
+StockWise uses Pest with Laravel’s test harness, Inertia assertions, Vite+ and TypeScript. Database-backed development and CI tests use disposable PostgreSQL 18 databases. Use factories for persistent test data and run module tests independently. [Test database setup](../../docs/DEVELOPMENT.md#test-database)
 
 | Layer                  | What it proves                                                                                                                   |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -28,15 +28,11 @@ Exercise signup, approval and login, role and permission editing, a purchase rec
 
 ## Quality gate
 
-The target GitHub Actions job installs Composer and npm dependencies from lockfiles, prepares a disposable PostgreSQL database, and runs the following checks. The current `composer ci:check` combines client checks, PHP formatting and analysis, and Pest. The current workflow builds assets through `composer setup`.
+GitHub Actions installs Composer and npm dependencies from lockfiles and starts a PostgreSQL 18 service for the job. Build assets before running the quality gate so the Wayfinder plugin generates the typed routes on a clean checkout. Run the same commands locally once the test database is configured.
 
 ```bash
-composer lint:check
-composer types:check
-npm run check
-npm run types:check
-php artisan test --compact --no-interaction
 npm run build
+composer ci:check
 ```
 
 Generate Wayfinder types before checking TypeScript when a clean checkout needs them. If a change touches PHP files, use `vendor/bin/pint --dirty --format agent` for formatting before review. Run the smallest applicable test set while iterating. See [Development](../../docs/DEVELOPMENT.md) and [Production readiness](../../docs/ROADMAP.md#phase-8-production-readiness).

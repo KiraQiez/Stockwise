@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - staging
   pull_request:
 
 permissions:
@@ -12,6 +13,20 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: stockwise_test
+          POSTGRES_USER: stockwise_test
+          POSTGRES_PASSWORD: stockwise_test
+        options: >-
+          --health-cmd "pg_isready -U stockwise_test -d stockwise_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432/tcp
 
     steps:
       - name: Checkout code
@@ -23,16 +38,32 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.5'
+          extensions: pdo_pgsql
           tools: composer:v2
           coverage: none
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '>=22.18.0 <23'
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install Dependencies
+        run: |
+          composer install --no-interaction --prefer-dist
+          npm ci
+
+      - name: Configure Application and Test Environments
+        run: |
+          cp .env.example .env
+          cp .env.testing.example .env.testing
+          php artisan key:generate --no-interaction
+          php artisan key:generate --env=testing --no-interaction
+
+      - name: Build Assets
+        run: npm run build
 
       - name: Run CI Checks
+        env:
+          DB_PORT: ${{ job.services.postgres.ports[5432] }}
+          DB_PASSWORD: stockwise_test
         run: composer ci:check
