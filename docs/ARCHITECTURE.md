@@ -35,6 +35,8 @@ When staff receive a purchase order, Procurement records what arrived and Invent
 
 Add conventional subdirectories as each module needs them. Laravel’s existing PSR-4 mapping loads module classes. Explicitly map policies and factories for namespaced models. Register listeners through existing Laravel bootstrap or service providers. Introduce a module provider when a module needs bindings or boot logic. Put broadly reusable code in `app/Shared/` only after it has concrete consumers and a clear responsibility.
 
+For example, a Catalog use case can live in `app/Modules/Catalog/Actions`, its Inertia page in `resources/js/pages/catalog`, and its request-level tests in `tests/Feature/Catalog`. Register the route under the existing Laravel web entry point and consume the route through Wayfinder. Add these directories with the first real Catalog use case.
+
 ## Boundaries and data flow
 
 1. A named web route reaches a controller after authentication and applicable middleware. The controller or Form Request applies resource authorization and validates input. Use the same capability and domain preconditions for alternate entry points.
