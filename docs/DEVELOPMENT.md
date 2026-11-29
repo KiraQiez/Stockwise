@@ -35,6 +35,22 @@ vendor/bin/pest --compact
 
 Set the test server's loopback host and port in `.env.testing`. Generate the test key on first setup. Keep `DB_URL` empty so it cannot override the dedicated database target. Run one suite at a time against this database. Feature tests refresh its schema.
 
+Enable PHP's `pcntl` extension to run the test that exercises concurrent Super Admin changes using two PostgreSQL connections.
+
+## First administrator
+
+1. Run the migrations and seed the identity registry in the intended environment.
+2. Sign up with the email that will hold the first Super Admin role, then open the verification link. With the local log mailer, the link is in the local mail output.
+3. Run the bootstrap command with that verified account's email. After activation, sign in and confirm two-factor authentication under **Settings → Security**. Save the recovery codes before using Administration.
+
+```bash
+php artisan migrate --no-interaction
+php artisan db:seed --class=IdentityPermissionsSeeder --no-interaction
+php artisan stockwise:bootstrap-super-admin admin@example.test --no-interaction
+```
+
+The bootstrap command only runs before any Super Admin is assigned. Accounts created by the starter before these migrations enter pending status and retain their existing credentials. Verified users can be approved from **Users**. Unverified users need to verify their email first.
+
 ## Troubleshooting
 
 | Symptom                               | Check                                                                                                                                                                                |

@@ -1,6 +1,6 @@
 # ADR 0004 · Authorization strategy
 
-**Status.** Accepted design. Package approval and Composer resolution are pending for Phase 2.
+**Status.** Accepted and implemented in Phase 2. Composer locked Spatie Laravel Permission 8.5.1 following approval.
 
 ## Context
 

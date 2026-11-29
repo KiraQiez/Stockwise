@@ -1,12 +1,12 @@
 # Role-based access control
 
-Use Spatie Laravel Permission v8 with the Fortify `web` guard, subject to package approval and Composer resolution in Phase 2. A user can hold multiple roles and receives their combined registered grants. Grants apply across all warehouses. StockWise owns user status, which grants can be delegated, and authorization for specific records and transitions. [Authorization decision](adr/0004-authorization-strategy.md)
+StockWise uses Spatie Laravel Permission v8 with the Fortify `web` guard. A user can hold multiple roles and receives their combined registered grants. Grants apply across all warehouses. StockWise owns user status, which grants can be delegated, and authorization for specific records and transitions. [Authorization decision](adr/0004-authorization-strategy.md)
 
 ## Capability registry and initial grants
 
 Declare capability identifiers in code using `module.verb` and seed implemented capabilities idempotently. Keep administrator edits to ordinary roles across deployments. Reconcile the protected Super Admin role with the registered catalog. Authorize business actions by capability and require a matching policy for record-specific actions. The UI may customize which permissions belong to each role. The capability catalog itself is maintained by the application.
 
-This matrix defines initial grants. Entries apply to each listed capability unless an exception is shown. Super Admin receives all implemented capabilities.
+This matrix defines initial grants as capabilities ship. Phase 2 seeds only the account, role, and audit capabilities. Super Admin receives all implemented capabilities. Future modules register their own implemented capabilities and default grants while preserving existing customizations.
 
 | Capabilities                                                                                                                                 | Other initial roles                                                    |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |

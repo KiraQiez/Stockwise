@@ -1,6 +1,6 @@
 # Roadmap and implementation checklist
 
-Phase 1 is complete on `staging`. Phase 2 is next. The repository uses the Laravel React starter kit with the StockWise shell and PostgreSQL-backed CI. The first production release requires Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
+Phase 2 is complete on `staging`. Catalog and Warehouse are next. The application now supports verified signup, staff approval, roles, privileged MFA, and identity audit history. The first production release requires Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
 
 ## Milestones
 
@@ -8,8 +8,8 @@ Phase 1 is complete on `staging`. Phase 2 is next. The repository uses the Larav
 | ---------------------------------------------------------------------- | ------------- | ------------------------ | -------------------------------------------------------------------------------------- |
 | [0. Planning](#phase-0-planning)                                       | SW-001–SW-002 | Complete                 | Product scope, architecture, security, and agent guidance are documented.              |
 | [1. Application foundation](#phase-1-application-foundation)           | SW-101–SW-103 | Complete                 | Clean checkout builds and passes the starter authentication suite on PostgreSQL 18.    |
-| [2. Identity and audit](#phase-2-identity-and-audit)                   | SW-201–SW-205 | Next                     | Approval, permissions, revocation, and audit work through the application.             |
-| [3. Catalog and warehouse](#phase-3-catalog-and-warehouse)             | SW-301–SW-303 | Planned                  | Staff can maintain products and locations. Records in use are protected from archival. |
+| [2. Identity and audit](#phase-2-identity-and-audit)                   | SW-201–SW-205 | Complete                 | Approval, permissions, revocation, and audit work through the application.             |
+| [3. Catalog and warehouse](#phase-3-catalog-and-warehouse)             | SW-301–SW-303 | Next                     | Staff can maintain products and locations. Records in use are protected from archival. |
 | [4. Inventory](#phase-4-inventory)                                     | SW-401–SW-405 | Planned                  | Balances and movements reconcile after concurrent, retried, and failed postings.       |
 | [5. Procurement and fulfillment](#phase-5-procurement-and-fulfillment) | SW-501–SW-504 | Planned                  | Partial receipts, shipments, and cancellations preserve stock and order history.       |
 | [6. Analytics](#phase-6-analytics)                                     | SW-601–SW-603 | Planned                  | Dashboard totals reconcile and authorized CSV exports match their filters.             |
@@ -43,16 +43,23 @@ P0 marks critical integrity, security, or release gates. P1 marks other required
 
 ### Phase 2 Identity and audit
 
-- [ ] **SW-201 · Establish role and permission storage** · P0
+The production asset build and local quality gate passed with 45 tests and 233 assertions. The implementation also passed hosted CI. [Staging CI](https://github.com/KiraQiez/Stockwise/actions/runs/46281726776)
+
+- [x] **SW-201 · Establish role and permission storage** · P0
     - **Depends on.** SW-103 and Spatie dependency approval. **FR-001.** Confirm Composer resolution, then implement the capability registry and default roles. **Verify.** Seeding twice keeps custom grants and registers each capability once. Unregistered grants confer no access.
-- [ ] **SW-202 · Approve staff and manage account status** · P0
+    - **Evidence.** Composer resolved Spatie Laravel Permission 8.5.1. PostgreSQL tests cover idempotent seeding, preserved custom grants, and rejection of unregistered and direct grants.
+- [x] **SW-202 · Approve staff and manage account status** · P0
     - **Depends on.** SW-201, SW-205. **FR-001.** Deliver verified signup, approval with role assignment, secure recovery, and deactivation. **Verify.** Pending accounts cannot reach operational pages. Deactivation invalidates sessions and remember tokens.
-- [ ] **SW-203 · Manage custom roles and delegation** · P0
+    - **Evidence.** PostgreSQL tests and the desktop browser flow covered email verification, pending access, approval, secure password setup, and audited deactivation. Tests also verify session revocation and reactivation.
+- [x] **SW-203 · Manage custom roles and delegation** · P0
     - **Depends on.** SW-201, SW-202. **FR-001.** Provide role management, effective permission views, and assignment controls. **Verify.** Revocation applies to an existing session and administrators cannot grant privileges beyond their authority.
-- [ ] **SW-204 · Protect privileged administration** · P0
+    - **Evidence.** Tests cover role creation, delegation limits, updates, revocation, and deletion rules. The browser flow created a role using the grouped permissions editor.
+- [x] **SW-204 · Protect privileged administration** · P0
     - **Depends on.** SW-202, SW-203. **FR-001.** Bootstrap the first Super Admin and require MFA and recent password confirmation for privileged administration. **Verify.** Concurrent changes cannot remove the last eligible Super Admin.
-- [ ] **SW-205 · Record and review sensitive changes** · P0
+    - **Evidence.** Tests cover bootstrap, session MFA proof, recovery code use, password confirmation, and the last Super Admin invariant. Two PostgreSQL connections verified that the second deactivation waits for the lock and then rejects removing the last eligible administrator.
+- [x] **SW-205 · Record and review sensitive changes** · P0
     - **Depends on.** SW-201. **Verify.** A test mutation commits with actor and operation details. A failed mutation leaves no successful audit record, sensitive fields are excluded, and history requires authorization. Identity tasks attach the writer to their account and role changes.
+    - **Evidence.** Tests cover transactional audit history, redaction, authorized filtering, and actor and subject attribution. The audit history page passed desktop and mobile browser checks.
 
 ### Phase 3 Catalog and warehouse
 

@@ -1,6 +1,6 @@
 # Security
 
-This guide describes the controls required for the first production release. The starter kit supplies authentication and password recovery today. Staff approval, role management, privileged MFA, and business audit history are planned. [Roadmap](ROADMAP.md)
+This guide describes the controls required for the first production release. Staff approval, role management, privileged MFA, and identity audit history are implemented. Deployment controls and audit coverage for later business modules follow the roadmap. [Roadmap](ROADMAP.md)
 
 ## Threat model
 
@@ -20,6 +20,8 @@ StockWise protects staff accounts, business documents, stock history, and export
 ## Account and audit controls
 
 Use approved workflows for creating and deactivating accounts, changing permissions and privileged settings, and recovering access. Password and MFA flows stay with Fortify. Rate-limit public signup, verification, sign-in, password recovery, and sensitive administrative actions. Verify the behavior of pending and inactive sessions and preserve the [last-administrator invariant](../.ai/reference/RBAC.md#delegation-and-revocation).
+
+Administrative access requires an active, verified account and a session that proved MFA. Administrative writes also require password confirmation within the last 15 minutes. Use the first-administrator setup to assign the initial Super Admin. [First administrator](DEVELOPMENT.md#first-administrator)
 
 Record successful security-sensitive and business mutations through [Audit](../.ai/reference/modules/AUDIT.md). Route rejected authentication and authorization activity to protected security logs with safe context. Exclude passwords, secret keys, reset links or tokens, MFA secrets and recovery codes, session data, and unnecessary request payloads. Restrict audit readers and investigate unexpected admin actions, repeated denied operations, and stock or report discrepancies.
 
