@@ -51,6 +51,22 @@ php artisan stockwise:bootstrap-super-admin admin@example.test --no-interaction
 
 The bootstrap command only runs before any Super Admin is assigned. Accounts created by the starter before these migrations enter pending status and retain their existing credentials. Verified users can be approved from **Users**. Unverified users need to verify their email first.
 
+## Demo accounts
+
+After migrating a local database, run `php artisan db:seed --class=DemoUsersSeeder --no-interaction` to create seven active, verified demo accounts. Existing accounts keep their passwords, roles, and status.
+
+| Email                            | Role                |
+| -------------------------------- | ------------------- |
+| `superadmin@example.com`         | Super Admin         |
+| `admin@example.com`              | Administrator       |
+| `warehousemanager@example.com`   | Warehouse Manager   |
+| `warehousestaff1@example.com`    | Warehouse Staff     |
+| `warehousestaff2@example.com`    | Warehouse Staff     |
+| `procurementofficer@example.com` | Procurement Officer |
+| `analyst@example.com`            | Analyst             |
+
+Each demo account starts with the password `password`. Sign in as the demo Super Admin or Administrator and enroll MFA under **Settings → Security** before opening Administration. The demo Super Admin already has its role, so the bootstrap command is only for environments without an assigned Super Admin.
+
 ## Troubleshooting
 
 | Symptom                               | Check                                                                                                                                                                                |
