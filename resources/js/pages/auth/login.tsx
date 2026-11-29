@@ -35,6 +35,81 @@ export default function Login({
         <>
             <Head title="Log in" />
 
+            {status && (
+                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                    {status}
+                </div>
+            )}
+
+            <Form
+                {...store.form()}
+                resetOnSuccess={['password']}
+                className="flex flex-col gap-6"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <div className="grid gap-6">
+                            <div className="grid gap-2">
+                                <Label htmlFor="email">Email address</Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    required
+                                    autoComplete="email"
+                                    placeholder="email@example.com"
+                                />
+                                <InputError message={errors.email} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <div className="flex items-center">
+                                    <Label htmlFor="password">Password</Label>
+                                    {canResetPassword && (
+                                        <TextLink
+                                            href={request()}
+                                            className="ml-auto text-sm"
+                                        >
+                                            Forgot your password?
+                                        </TextLink>
+                                    )}
+                                </div>
+                                <PasswordInput
+                                    id="password"
+                                    name="password"
+                                    required
+                                    autoComplete="current-password"
+                                    placeholder="Password"
+                                />
+                                <InputError message={errors.password} />
+                            </div>
+
+                            <div className="flex items-center space-x-3">
+                                <Checkbox id="remember" name="remember" />
+                                <Label htmlFor="remember">Remember me</Label>
+                            </div>
+
+                            <Button
+                                type="submit"
+                                className="mt-4 w-full"
+                                disabled={processing}
+                                data-test="login-button"
+                            >
+                                {processing && <Spinner />}
+                                Log in
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </Form>
+
+            <div className="relative text-center text-xs text-muted-foreground uppercase">
+                <span className="absolute inset-x-0 top-1/2 border-t" />
+                <span className="relative bg-background px-2">
+                    Or continue with a demo account
+                </span>
+            </div>
+
             <section aria-label="Demo accounts" className="space-y-3">
                 <p className="text-sm text-muted-foreground">
                     Password for all demo accounts{' '}
@@ -76,90 +151,15 @@ export default function Login({
                 />
             </section>
 
-            <details className="text-sm">
-                <summary className="cursor-pointer font-medium">
-                    Log in with email and password
-                </summary>
-                <Form
-                    {...store.form()}
-                    resetOnSuccess={['password']}
-                    className="mt-4 flex flex-col gap-6"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-6">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="email">Email address</Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        name="email"
-                                        required
-                                        autoComplete="email"
-                                        placeholder="email@example.com"
-                                    />
-                                    <InputError message={errors.email} />
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <div className="flex items-center">
-                                        <Label htmlFor="password">
-                                            Password
-                                        </Label>
-                                        {canResetPassword && (
-                                            <TextLink
-                                                href={request()}
-                                                className="ml-auto text-sm"
-                                            >
-                                                Forgot your password?
-                                            </TextLink>
-                                        )}
-                                    </div>
-                                    <PasswordInput
-                                        id="password"
-                                        name="password"
-                                        required
-                                        autoComplete="current-password"
-                                        placeholder="Password"
-                                    />
-                                    <InputError message={errors.password} />
-                                </div>
-
-                                <div className="flex items-center space-x-3">
-                                    <Checkbox id="remember" name="remember" />
-                                    <Label htmlFor="remember">
-                                        Remember me
-                                    </Label>
-                                </div>
-
-                                <Button
-                                    type="submit"
-                                    className="mt-4 w-full"
-                                    disabled={processing}
-                                    data-test="login-button"
-                                >
-                                    {processing && <Spinner />}
-                                    Log in
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            </details>
-            <TextLink href={register()} className="text-center text-sm">
-                Registration
-            </TextLink>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
+            <p className="text-center text-sm text-muted-foreground">
+                Don't have an account?{' '}
+                <TextLink href={register()}>Register</TextLink>
+            </p>
         </>
     );
 }
 
 Login.layout = {
-    title: 'Explore StockWise',
-    description: 'Choose a demo account to sign in as that role.',
+    title: 'Log in to StockWise',
+    description: 'Enter your email and password, or pick a demo account below.',
 };

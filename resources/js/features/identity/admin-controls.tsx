@@ -1,16 +1,28 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useId } from 'react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+
+export type PageLink = {
+    url: string | null;
+    label: string;
+    active: boolean;
+};
 
 export type Page<T> = {
     data: T[];
     current_page: number;
     last_page: number;
+    per_page: number;
+    from: number | null;
+    to: number | null;
+    total: number;
     prev_page_url: string | null;
     next_page_url: string | null;
+    links: PageLink[];
 };
 
 export type RoleOption = { id: number; name: string };
@@ -36,29 +48,109 @@ export type ManagedRole = RoleOption & {
 export const selectClass =
     'h-9 rounded-md border border-input bg-background px-3 text-sm';
 
+export const perPageOptions = [10, 25, 50, 100];
+
+function changePerPage(perPage: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('per_page', perPage);
+    url.searchParams.delete('page');
+    router.get(url.toString(), {}, { preserveScroll: true });
+}
+
 export function Pages({ page }: { page: Page<unknown> }) {
-    if (page.last_page < 2) {
-        return null;
-    }
+    const perPageId = useId();
+
+    const numbered = page.links.slice(1, -1);
+
     return (
-        <nav
-            aria-label="Pagination"
-            className="flex flex-wrap items-center gap-3 text-sm"
-        >
-            {page.prev_page_url && (
-                <Button variant="outline" asChild>
-                    <Link href={page.prev_page_url}>Previous</Link>
-                </Button>
-            )}
-            <span>
-                Page {page.current_page} of {page.last_page}
-            </span>
-            {page.next_page_url && (
-                <Button variant="outline" asChild>
-                    <Link href={page.next_page_url}>Next</Link>
-                </Button>
-            )}
-        </nav>
+        <div className="flex flex-col-reverse items-center gap-3 border-t bg-muted/30 px-3 py-3 text-sm sm:flex-row sm:justify-between">
+            <div className="flex flex-wrap items-center justify-center gap-3 text-muted-foreground sm:justify-start">
+                <span>
+                    {page.total === 0
+                        ? 'Showing 0 of 0'
+                        : `Showing ${page.from}–${page.to} of ${page.total}`}
+                </span>
+                <label htmlFor={perPageId} className="flex items-center gap-2">
+                    Per page
+                    <select
+                        id={perPageId}
+                        value={page.per_page}
+                        onChange={(event) => changePerPage(event.target.value)}
+                        className={selectClass + ' text-foreground'}
+                    >
+                        {perPageOptions.map((option) => (
+                            <option key={option} value={option}>
+                                {option}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            </div>
+            <nav
+                aria-label="Pagination"
+                className="flex flex-wrap items-center justify-center gap-1"
+            >
+                <PageArrow url={page.prev_page_url} label="Previous page">
+                    <ChevronLeft />
+                </PageArrow>
+                {numbered.map((link, index) =>
+                    link.url === null ? (
+                        <span
+                            key={'gap-' + index}
+                            className="px-2 text-muted-foreground"
+                            aria-hidden="true"
+                        >
+                            …
+                        </span>
+                    ) : (
+                        <Button
+                            key={link.label}
+                            variant={link.active ? 'default' : 'outline'}
+                            size="icon"
+                            asChild
+                        >
+                            <Link
+                                href={link.url}
+                                preserveScroll
+                                aria-current={link.active ? 'page' : undefined}
+                                aria-label={'Page ' + link.label}
+                            >
+                                {link.label}
+                            </Link>
+                        </Button>
+                    ),
+                )}
+                <PageArrow url={page.next_page_url} label="Next page">
+                    <ChevronRight />
+                </PageArrow>
+            </nav>
+        </div>
+    );
+}
+
+function PageArrow({
+    url,
+    label,
+    children,
+}: {
+    url: string | null;
+    label: string;
+    children: ReactNode;
+}) {
+    if (url === null) {
+        return (
+            <Button variant="outline" size="icon" disabled aria-label={label}>
+                {children}
+            </Button>
+        );
+    }
+
+    return (
+        <Button variant="outline" size="icon" asChild>
+            <Link href={url} preserveScroll aria-label={label}>
+                {children}
+            </Link>
+        </Button>
     );
 }
 

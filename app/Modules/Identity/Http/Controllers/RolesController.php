@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity\Http\Controllers;
 
+use App\Concerns\ResolvesPerPage;
 use App\Models\User;
 use App\Modules\Identity\Actions\IdentityChanges;
 use App\Modules\Identity\Actions\ManageRoles;
@@ -17,13 +18,15 @@ use Spatie\Permission\Models\Permission;
 
 class RolesController
 {
+    use ResolvesPerPage;
+
     public function index(Request $request): Response
     {
         Gate::authorize(Capability::ViewRoles->value);
 
         return Inertia::render('admin/roles', [
             'roles' => Role::query()->where('guard_name', 'web')->select('id', 'name', 'description', 'is_system')
-                ->withCount('users')->orderBy('name')->orderBy('id')->paginate(25),
+                ->withCount('users')->orderBy('name')->orderBy('id')->paginate($this->perPage($request))->onEachSide(1)->withQueryString(),
             'permissions' => $this->permissionOptions($request->user()),
             'canCreate' => $request->user()->can(Capability::CreateRoles->value),
         ]);
@@ -45,7 +48,7 @@ class RolesController
                     ->pluck('id')->values(),
             ],
             'permissions' => $this->permissionOptions($actor),
-            'members' => $role->users()->orderBy('users.name')->orderBy('users.id')->paginate(25, ['users.id', 'users.name', 'users.email', 'users.status']),
+            'members' => $role->users()->orderBy('users.name')->orderBy('users.id')->paginate($this->perPage($request), ['users.id', 'users.name', 'users.email', 'users.status'])->onEachSide(1)->withQueryString(),
             'canUpdate' => $editable && $actor->can(Capability::UpdateRoles->value),
             'canDelete' => $editable && ! $role->is_system && ! $role->users()->exists() && $actor->can(Capability::DeleteRoles->value),
         ]);

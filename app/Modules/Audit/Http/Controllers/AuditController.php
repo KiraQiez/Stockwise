@@ -2,6 +2,7 @@
 
 namespace App\Modules\Audit\Http\Controllers;
 
+use App\Concerns\ResolvesPerPage;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Identity\Capability;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ use Inertia\Response;
 
 class AuditController
 {
+    use ResolvesPerPage;
+
     public function __invoke(Request $request): Response
     {
         Gate::authorize(Capability::ViewAudit->value);
@@ -35,7 +38,7 @@ class AuditController
             ->when($filters['subject'] ?? null, fn ($query, $subject) => $query->where('subject_id', $subject))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('occurred_at', '>=', $from))
             ->when($filters['through'] ?? null, fn ($query, $through) => $query->whereDate('occurred_at', '<=', $through))
-            ->orderByDesc('occurred_at')->orderByDesc('audit_records.id')->paginate(25)->withQueryString()
+            ->orderByDesc('occurred_at')->orderByDesc('audit_records.id')->paginate($this->perPage($request))->onEachSide(1)->withQueryString()
             ->through(function ($record) {
                 $record->details = json_decode($record->details, true, flags: JSON_THROW_ON_ERROR);
                 $record->occurred_at = Carbon::parse($record->occurred_at)->toIso8601String();

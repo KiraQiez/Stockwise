@@ -104,65 +104,68 @@ export default function Audit({
                     </>
                 )}
             </Form>
-            {records.data.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    No records match these filters.
-                </p>
-            ) : (
-                <ul className="divide-y rounded-lg border">
-                    {records.data.map((record) => (
-                        <li key={record.id} className="p-4">
-                            <details>
-                                <summary className="cursor-pointer text-sm">
-                                    <span className="font-medium">
-                                        {record.action}
-                                    </span>{' '}
-                                    · {record.actor_name ?? 'System'}{' '}
-                                    {record.actor_id
-                                        ? '#' + record.actor_id
-                                        : ''}{' '}
-                                    · {record.subject_type} #{record.subject_id}{' '}
-                                    ·{' '}
-                                    <time dateTime={record.occurred_at}>
-                                        {new Date(
-                                            record.occurred_at,
-                                        ).toLocaleString()}
-                                    </time>
-                                </summary>
-                                <dl className="mt-3 space-y-1 text-sm break-words text-muted-foreground">
-                                    <div>
-                                        <dt className="inline font-medium">
-                                            Operation{' '}
-                                        </dt>
-                                        <dd className="inline">
-                                            {record.operation_id}
-                                        </dd>
-                                    </div>
-                                    {Object.entries(record.details).map(
-                                        ([key, value]) => (
-                                            <div key={key}>
-                                                <dt className="inline font-medium">
-                                                    {key.replaceAll(
-                                                        '_',
-                                                        ' ',
-                                                    )}{' '}
-                                                </dt>
-                                                <dd className="inline">
-                                                    {Array.isArray(value)
-                                                        ? value.join(', ') ||
-                                                          'None'
-                                                        : String(value)}
-                                                </dd>
-                                            </div>
-                                        ),
-                                    )}
-                                </dl>
-                            </details>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            <Pages page={records} />
+            <div className="overflow-hidden rounded-lg border">
+                {records.data.length === 0 ? (
+                    <p className="p-3 text-sm text-muted-foreground">
+                        No records match these filters.
+                    </p>
+                ) : (
+                    <ul className="divide-y">
+                        {records.data.map((record) => (
+                            <li key={record.id} className="p-4">
+                                <details>
+                                    <summary className="cursor-pointer text-sm">
+                                        <span className="font-medium">
+                                            {record.action}
+                                        </span>{' '}
+                                        · {record.actor_name ?? 'System'}{' '}
+                                        {record.actor_id
+                                            ? '#' + record.actor_id
+                                            : ''}{' '}
+                                        · {record.subject_type} #
+                                        {record.subject_id} ·{' '}
+                                        <time dateTime={record.occurred_at}>
+                                            {new Date(
+                                                record.occurred_at,
+                                            ).toLocaleString()}
+                                        </time>
+                                    </summary>
+                                    <dl className="mt-3 space-y-1 text-sm break-words text-muted-foreground">
+                                        <div>
+                                            <dt className="inline font-medium">
+                                                Operation{' '}
+                                            </dt>
+                                            <dd className="inline">
+                                                {record.operation_id}
+                                            </dd>
+                                        </div>
+                                        {Object.entries(record.details).map(
+                                            ([key, value]) => (
+                                                <div key={key}>
+                                                    <dt className="inline font-medium">
+                                                        {key.replaceAll(
+                                                            '_',
+                                                            ' ',
+                                                        )}{' '}
+                                                    </dt>
+                                                    <dd className="inline">
+                                                        {Array.isArray(value)
+                                                            ? value.join(
+                                                                  ', ',
+                                                              ) || 'None'
+                                                            : String(value)}
+                                                    </dd>
+                                                </div>
+                                            ),
+                                        )}
+                                    </dl>
+                                </details>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <Pages page={records} />
+            </div>
         </div>
     );
 }

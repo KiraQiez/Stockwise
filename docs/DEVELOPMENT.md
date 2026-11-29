@@ -51,7 +51,7 @@ After migrating a local database, run `php artisan db:seed --class=DemoUsersSeed
 | `procurementofficer@example.com` | Procurement Officer |
 | `analyst@example.com`            | Analyst             |
 
-Each demo account starts with the password `password`. Open the login page and select the account you want to use. The demo Super Admin and Administrator can open Administration after sign-in and use their password to confirm sensitive changes. Public registration and administrative user creation are disabled. The Users page shows the disabled Create user button. The status migration converts any legacy pending account to inactive and preserves its history.
+Each demo account starts with the password `password`. Visiting `/` redirects guests to the login page and signed-in users to the dashboard. Sign in with the email and password form, or pick an account from the demo list below the Log in button. The demo Super Admin and Administrator can open Administration after sign-in and use their password to confirm sensitive changes. Public registration and administrative user creation are disabled; the register form shows a validation error when submitted. The Users page shows the disabled Create user button. The status migration converts any legacy pending account to inactive and preserves its history.
 
 ## Troubleshooting
 

@@ -145,3 +145,25 @@ test('the status migration deactivates legacy pending accounts and preserves act
     expect($legacy->refresh()->status)->toBe(AccountStatus::Inactive)
         ->and($active->refresh()->status)->toBe(AccountStatus::Active);
 });
+
+test('user listings paginate ten per page by default and accept only supported page sizes', function () {
+    $actor = demoIdentityUser('Administrator');
+    User::factory()->count(30)->create();
+
+    $this->actingAs($actor)->get(route('admin.users.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('users.data', 10)
+            ->where('users.per_page', 10)
+            ->where('users.total', 31)
+            ->where('users.from', 1)
+            ->where('users.to', 10));
+
+    $this->get(route('admin.users.index', ['per_page' => 25, 'page' => 2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('users.data', 6)
+            ->where('users.from', 26)
+            ->where('users.to', 31)
+            ->where('users.links.1.url', fn (string $url) => str_contains($url, 'per_page=25')));
+
+    $this->get(route('admin.users.index', ['per_page' => 7]))->assertSessionHasErrors('per_page');
+});

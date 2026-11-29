@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Http\Controllers;
 
 use App\Concerns\ProfileValidationRules;
+use App\Concerns\ResolvesPerPage;
 use App\Models\User;
 use App\Modules\Identity\AccountStatus;
 use App\Modules\Identity\Actions\IdentityChanges;
@@ -21,6 +22,7 @@ use Inertia\Response;
 class UsersController
 {
     use ProfileValidationRules;
+    use ResolvesPerPage;
 
     public function index(Request $request): Response
     {
@@ -37,7 +39,7 @@ class UsersController
                 ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereAny(['name', 'email'], 'ilike', '%'.$search.'%'))
                 ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
                 ->when($filters['role'] ?? null, fn ($query, $role) => $query->whereHas('roles', fn ($query) => $query->whereKey($role)))
-                ->orderBy('name')->orderBy('id')->paginate(25)->withQueryString(),
+                ->orderBy('name')->orderBy('id')->paginate($this->perPage($request))->onEachSide(1)->withQueryString(),
             'roles' => $this->roles(),
             'filters' => $filters,
         ]);

@@ -54,28 +54,30 @@ export default function Role({
             />
             <section className="space-y-3 rounded-lg border p-4">
                 <h2 className="font-semibold">Assigned users</h2>
-                {members.data.length ? (
-                    <ul className="divide-y text-sm">
-                        {members.data.map((member) => (
-                            <li
-                                key={member.id}
-                                className="flex flex-wrap justify-between gap-2 py-2"
-                            >
-                                <span>
-                                    {member.name} · {member.email}
-                                </span>
-                                <span className="capitalize">
-                                    {member.status}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <p className="text-sm text-muted-foreground">
-                        No users are assigned to this role.
-                    </p>
-                )}
-                <Pages page={members} />
+                <div className="overflow-hidden rounded-lg border">
+                    {members.data.length ? (
+                        <ul className="divide-y text-sm">
+                            {members.data.map((member) => (
+                                <li
+                                    key={member.id}
+                                    className="flex flex-wrap justify-between gap-2 p-3"
+                                >
+                                    <span>
+                                        {member.name} · {member.email}
+                                    </span>
+                                    <span className="capitalize">
+                                        {member.status}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="p-3 text-sm text-muted-foreground">
+                            No users are assigned to this role.
+                        </p>
+                    )}
+                    <Pages page={members} />
+                </div>
             </section>
             {canDelete && (
                 <Form

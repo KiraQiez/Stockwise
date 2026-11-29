@@ -8,13 +8,14 @@ test('the register page shows the disabled registration screen', function () {
         ->assertInertia(fn (Assert $page) => $page->component('auth/register'));
 });
 
-test('public registration submissions are refused', function () {
-    $this->postJson(route('register.store'), [
+test('public registration submissions are refused with a form error', function () {
+    $this->from(route('register'))->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ])->assertForbidden()->assertJsonPath('message', 'Registration is disabled.');
+    ])->assertRedirect(route('register'))
+        ->assertSessionHasErrors(['email' => 'Registration is disabled. Use a demo account to explore StockWise.']);
 
     $this->assertGuest();
     $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);

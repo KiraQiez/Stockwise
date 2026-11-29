@@ -85,51 +85,53 @@ export default function Users({ users, roles, filters }: Props) {
                     </>
                 )}
             </Form>
-            {users.data.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    No users match these filters.
-                </p>
-            ) : (
-                <div className="overflow-x-auto rounded-lg border">
-                    <table className="w-full text-left text-sm">
-                        <thead className="border-b bg-muted/50">
-                            <tr>
-                                <th className="p-3">Name</th>
-                                <th className="p-3">Email</th>
-                                <th className="p-3">Status</th>
-                                <th className="p-3">Roles</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {users.data.map((user) => (
-                                <tr
-                                    key={user.id}
-                                    className="border-b last:border-0"
-                                >
-                                    <td className="p-3">
-                                        <Link
-                                            className="font-medium underline-offset-4 hover:underline"
-                                            href={show(user.id)}
-                                        >
-                                            {user.name}
-                                        </Link>
-                                    </td>
-                                    <td className="p-3">{user.email}</td>
-                                    <td className="p-3 capitalize">
-                                        {user.status}
-                                    </td>
-                                    <td className="p-3">
-                                        {user.roles
-                                            .map((role) => role.name)
-                                            .join(', ') || 'None'}
-                                    </td>
+            <div className="overflow-hidden rounded-lg border">
+                {users.data.length === 0 ? (
+                    <p className="p-3 text-sm text-muted-foreground">
+                        No users match these filters.
+                    </p>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                            <thead className="border-b bg-muted/50">
+                                <tr>
+                                    <th className="p-3">Name</th>
+                                    <th className="p-3">Email</th>
+                                    <th className="p-3">Status</th>
+                                    <th className="p-3">Roles</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-            <Pages page={users} />
+                            </thead>
+                            <tbody>
+                                {users.data.map((user) => (
+                                    <tr
+                                        key={user.id}
+                                        className="border-b last:border-0"
+                                    >
+                                        <td className="p-3">
+                                            <Link
+                                                className="font-medium underline-offset-4 hover:underline"
+                                                href={show(user.id)}
+                                            >
+                                                {user.name}
+                                            </Link>
+                                        </td>
+                                        <td className="p-3">{user.email}</td>
+                                        <td className="p-3 capitalize">
+                                            {user.status}
+                                        </td>
+                                        <td className="p-3">
+                                            {user.roles
+                                                .map((role) => role.name)
+                                                .join(', ') || 'None'}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+                <Pages page={users} />
+            </div>
         </div>
     );
 }
