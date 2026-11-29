@@ -1,14 +1,14 @@
 # Roadmap and implementation checklist
 
-Phase 0 is complete. Phase 1 is next. The repository currently runs the Laravel React starter kit. The first production release requires Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
+Phase 1 is complete on `staging`. Phase 2 is next. The repository uses the Laravel React starter kit with the StockWise shell and PostgreSQL-backed CI. The first production release requires Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
 
 ## Milestones
 
 | Phase                                                                  | Tasks         | Status                   | Exit criteria                                                                          |
 | ---------------------------------------------------------------------- | ------------- | ------------------------ | -------------------------------------------------------------------------------------- |
 | [0. Planning](#phase-0-planning)                                       | SW-001–SW-002 | Complete                 | Product scope, architecture, security, and agent guidance are documented.              |
-| [1. Application foundation](#phase-1-application-foundation)           | SW-101–SW-103 | Next                     | Clean checkout builds and passes the starter authentication suite on PostgreSQL 18.    |
-| [2. Identity and audit](#phase-2-identity-and-audit)                   | SW-201–SW-205 | Planned                  | Approval, permissions, revocation, and audit work through the application.             |
+| [1. Application foundation](#phase-1-application-foundation)           | SW-101–SW-103 | Complete                 | Clean checkout builds and passes the starter authentication suite on PostgreSQL 18.    |
+| [2. Identity and audit](#phase-2-identity-and-audit)                   | SW-201–SW-205 | Next                     | Approval, permissions, revocation, and audit work through the application.             |
 | [3. Catalog and warehouse](#phase-3-catalog-and-warehouse)             | SW-301–SW-303 | Planned                  | Staff can maintain products and locations. Records in use are protected from archival. |
 | [4. Inventory](#phase-4-inventory)                                     | SW-401–SW-405 | Planned                  | Balances and movements reconcile after concurrent, retried, and failed postings.       |
 | [5. Procurement and fulfillment](#phase-5-procurement-and-fulfillment) | SW-501–SW-504 | Planned                  | Partial receipts, shipments, and cancellations preserve stock and order history.       |
@@ -31,12 +31,15 @@ P0 marks critical integrity, security, or release gates. P1 marks other required
 
 ### Phase 1 Application foundation
 
-- [ ] **SW-101 · Standardize local and test databases on PostgreSQL 18** · P0
+- [x] **SW-101 · Standardize local and test databases on PostgreSQL 18** · P0
     - **Depends on.** SW-002. **Verify.** A clean setup can migrate a local database and run the existing authentication suite against a separate disposable PostgreSQL database.
-- [ ] **SW-102 · Establish the module conventions and application shell** · P1
+    - **Evidence.** Fresh migrations and all 12 authentication tests passed on local PostgreSQL 18.6. A deliberately misdirected test run was rejected before refreshing the database. [Development setup](DEVELOPMENT.md#test-database)
+- [x] **SW-102 · Establish the module conventions and application shell** · P1
     - **Depends on.** SW-002. **Verify.** Starter authentication, settings, and navigation still work. Named routes generate Wayfinder helpers, and new modules can use the documented layout and test conventions.
-- [ ] **SW-103 · Make the CI quality gate reproducible** · P0
+    - **Evidence.** The production build generated Wayfinder routes. Desktop and mobile Chromium checks passed for registration, the dashboard, profile settings, and closing the mobile navigation after choosing a page. [Module conventions](ARCHITECTURE.md#where-code-belongs)
+- [x] **SW-103 · Make the CI quality gate reproducible** · P0
     - **Depends on.** SW-101, SW-102. **Verify.** A clean CI run installs from lockfiles and passes PHP formatting and static analysis, frontend checks, TypeScript, PostgreSQL-backed Pest tests, and a production asset build.
+    - **Evidence.** `npm run build` and `composer ci:check` passed locally with 25 tests passed and two skipped because two-factor authentication is disabled. GitHub Actions passed the lockfile install, build, and PostgreSQL quality gate on the implementation commit. [Staging CI](https://github.com/KiraQiez/Stockwise/actions/runs/46277597266)
 
 ### Phase 2 Identity and audit
 

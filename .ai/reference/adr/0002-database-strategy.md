@@ -4,7 +4,7 @@
 
 ## Context
 
-StockWise needs quick stock lookups, concurrency-safe posting, and an auditable explanation for current balances. The starter supports multiple databases and currently uses SQLite for tests.
+StockWise needs quick stock lookups, concurrency-safe posting, and an auditable explanation for current balances. The original starter supported multiple databases and used SQLite for tests.
 
 ## Decision
 
