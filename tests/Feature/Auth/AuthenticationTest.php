@@ -1,12 +1,26 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Identity\AccountStatus;
 use Illuminate\Support\Facades\RateLimiter;
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
 
     $response->assertOk();
+});
+
+test('inactive accounts cannot sign in or keep using their existing sessions', function () {
+    $user = User::factory()->create(['status' => AccountStatus::Inactive]);
+
+    $this->from(route('login'))->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+    $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->assertGuest();
 });
 
 test('users can authenticate using the login screen', function () {

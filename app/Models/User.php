@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use App\Modules\Audit\Actions\RecordAudit;
+use App\Modules\Audit\AuditEvent;
+use App\Modules\Identity\AccountStatus;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -16,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property AccountStatus $status
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -25,7 +31,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -40,6 +46,24 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'status' => AccountStatus::class,
         ];
+    }
+
+    public function markEmailAsVerified(): bool
+    {
+        return DB::transaction(function (): bool {
+            $account = self::query()->lockForUpdate()->findOrFail($this->id);
+
+            if ($account->email !== $this->email || $account->hasVerifiedEmail() || $account->status === AccountStatus::Inactive) {
+                return false;
+            }
+
+            $account->forceFill(['email_verified_at' => now()])->save();
+            app(RecordAudit::class)->handle(AuditEvent::UserVerified, $account->id, $account->id);
+            $this->email_verified_at = $account->email_verified_at;
+
+            return true;
+        });
     }
 }
