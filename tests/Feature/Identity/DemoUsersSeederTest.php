@@ -39,12 +39,12 @@ test('seeding never elevates or resets an existing account with a demo address',
     $user = User::factory()->unverified()->create([
         'email' => 'superadmin@example.com',
         'password' => 'my-existing-password',
-        'status' => AccountStatus::Pending,
+        'status' => AccountStatus::Inactive,
     ]);
 
     $this->seed(DemoUsersSeeder::class);
 
-    expect($user->refresh()->status)->toBe(AccountStatus::Pending)
+    expect($user->refresh()->status)->toBe(AccountStatus::Inactive)
         ->and($user->email_verified_at)->toBeNull()
         ->and($user->roles)->toHaveCount(0)
         ->and(Hash::check('my-existing-password', $user->password))->toBeTrue();

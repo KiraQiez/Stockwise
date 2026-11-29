@@ -49,7 +49,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             $user = User::query()->where('email', $email)->first();
 
-            if ($user && $user->status !== AccountStatus::Inactive && Hash::check($request->string('password')->toString(), $user->password)) {
+            if ($user && $user->status === AccountStatus::Active && Hash::check($request->string('password')->toString(), $user->password)) {
                 return $user;
             }
 

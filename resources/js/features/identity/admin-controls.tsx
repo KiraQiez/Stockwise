@@ -14,7 +14,7 @@ export type Page<T> = {
 };
 
 export type RoleOption = { id: number; name: string };
-export type AccountStatus = 'pending' | 'active' | 'inactive';
+export type AccountStatus = 'active' | 'inactive';
 export type Account = {
     id: number;
     name: string;

@@ -36,9 +36,11 @@ class ManageRoles
             $permissions = $previous;
             if ($permissionIds !== null) {
                 $this->changes->authorize($actor, Capability::ManageRolePermissions);
-                $permissions = Permission::query()->where('guard_name', 'web')->whereKey($permissionIds)->get();
+                $permissions = Permission::query()->where('guard_name', 'web')
+                    ->whereIn('name', array_column(Capability::cases(), 'value'))
+                    ->whereKey($permissionIds)->get();
                 if ($permissions->count() !== count($permissionIds)) {
-                    throw ValidationException::withMessages(['permission_ids' => 'Select existing permissions.']);
+                    throw ValidationException::withMessages(['permission_ids' => 'Select registered permissions.']);
                 }
 
                 abort_if($permissions->contains('name', Capability::ManageProtectedRoles->value), 403);

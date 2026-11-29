@@ -40,7 +40,9 @@ class RolesController
         return Inertia::render('admin/role', [
             'role' => [
                 ...$role->only('id', 'name', 'description', 'is_system'),
-                'permission_ids' => $role->permissions->pluck('id')->values(),
+                'permission_ids' => $role->permissions
+                    ->filter(fn (Permission $permission): bool => Capability::tryFrom($permission->name) !== null)
+                    ->pluck('id')->values(),
             ],
             'permissions' => $this->permissionOptions($actor),
             'members' => $role->users()->orderBy('users.name')->orderBy('users.id')->paginate(25, ['users.id', 'users.name', 'users.email', 'users.status']),

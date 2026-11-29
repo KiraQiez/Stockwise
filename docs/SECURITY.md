@@ -8,7 +8,7 @@ StockWise protects staff accounts, business documents, stock history, and export
 
 | Threat                                       | Control                                                                                                                                                                                             |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account takeover or premature activation     | Fixed demo sign-in roster, disabled public registration, Laravel password hashing and recovery, throttling, and recent password checks                                                              |
+| Account takeover or premature activation     | Fixed demo sign-in roster, disabled registration and user creation, Laravel password hashing and recovery, throttling, and recent password checks                                                   |
 | Unauthorized changes or privilege escalation | Deny by default, enforce explicit capabilities and resource policies, constrain delegation, protect the last authorized Super Admin, and check active status and current grants on backend requests |
 | Cross-site request forgery or session theft  | Use Laravel web CSRF protection, regenerate sessions at authentication and invalidate them as needed, and use secure, HTTP-only session cookies over TLS                                            |
 | Injection, unsafe input, or mass assignment  | Validate inputs and status transitions, use Eloquent or bound SQL, allowlist user-selectable filters and sort keys, and explicitly permit writable fields                                           |
@@ -19,7 +19,7 @@ StockWise protects staff accounts, business documents, stock history, and export
 
 ## Account and audit controls
 
-Use approved workflows for creating and deactivating accounts, changing permissions and privileged settings, and recovering access. Password flows stay with Fortify. Sign-in and password recovery are rate-limited. Verify the behavior of pending and inactive sessions and preserve the [last-administrator invariant](../.ai/reference/RBAC.md#delegation-and-revocation).
+Use the demo seeder for account creation and the application for deactivating accounts, changing permissions and privileged settings, and recovering access. Password flows stay with Fortify. Sign-in and password recovery are rate-limited. Verify the behavior of inactive sessions and preserve the [last-administrator invariant](../.ai/reference/RBAC.md#delegation-and-revocation).
 
 Administrative access requires an active account with the relevant capabilities. Administrative writes also require password confirmation within the last 15 minutes. The demo seeder assigns the showcase roles, including Super Admin. [Demo accounts](DEVELOPMENT.md#demo-accounts)
 

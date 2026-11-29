@@ -49,7 +49,11 @@ class IdentityChanges
         $available = $actor->getPermissionsViaRoles()->pluck('name');
 
         foreach ($permissions as $permission) {
-            if (! Capability::tryFrom($permission) || ! $available->contains($permission)
+            if (Capability::tryFrom($permission) === null) {
+                continue;
+            }
+
+            if (! $available->contains($permission)
                 || ($permission === Capability::ManageProtectedRoles->value && ! $actor->hasRole(Role::SUPER_ADMIN, 'web'))) {
                 return false;
             }

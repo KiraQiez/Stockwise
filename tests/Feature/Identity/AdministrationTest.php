@@ -5,7 +5,6 @@ use App\Modules\Identity\AccountStatus;
 use App\Modules\Identity\Capability;
 use App\Modules\Identity\Models\Role;
 use Database\Seeders\IdentityPermissionsSeeder;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -25,13 +24,14 @@ function identityProof(): array
     return ['auth.password_confirmed_at' => now()->getTimestamp()];
 }
 
-test('an administrator approves a pending unverified account with roles and can find its audit record', function () {
+test('an administrator assigns an existing account roles and can find its audit record', function () {
     $actor = demoIdentityUser('Administrator');
-    $user = User::factory()->unverified()->create(['status' => AccountStatus::Pending]);
+    $user = User::factory()->unverified()->create();
     $role = Role::findByName('Warehouse Staff', 'web');
+    $role->givePermissionTo(Permission::findOrCreate('users.approve', 'web'));
 
     $this->actingAs($actor)->withSession(identityProof())
-        ->post(route('admin.users.approve', $user), ['role_ids' => [$role->id]])
+        ->put(route('admin.users.roles.update', $user), ['role_ids' => [$role->id]])
         ->assertSessionHasNoErrors();
 
     expect($user->refresh()->status)->toBe(AccountStatus::Active)
@@ -39,25 +39,24 @@ test('an administrator approves a pending unverified account with roles and can 
 
     $this->get(route('admin.users.index', ['search' => $user->email, 'status' => 'active', 'role' => $role->id]))
         ->assertInertia(fn (Assert $page) => $page->component('admin/users')->has('users.data', 1)->where('users.data.0.id', $user->id));
-    $this->get(route('admin.audit.index', ['actor' => $actor->id, 'action' => 'user.approved', 'subject' => $user->id]))
+    $this->get(route('admin.audit.index', ['actor' => $actor->id, 'action' => 'user.roles_changed', 'subject' => $user->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/audit')->has('records.data', 1)
             ->where('records.data.0.subject_id', $user->id)
             ->missing('records.data.0.details.email'));
 });
 
-test('approval rejects missing roles, self-assignment, and protected role grants', function () {
+test('the retired approval route is unavailable and protected role grants remain restricted', function () {
     $actor = demoIdentityUser('Administrator');
-    $user = User::factory()->unverified()->create(['status' => AccountStatus::Pending]);
-    $role = Role::findByName('Warehouse Staff', 'web');
+    $user = User::factory()->unverified()->create();
     $protected = Role::findByName(Role::SUPER_ADMIN, 'web');
 
     $this->actingAs($actor)->withSession(identityProof())
-        ->post(route('admin.users.approve', $user), ['role_ids' => []])->assertSessionHasErrors('account');
+        ->post('/admin/users/'.$user->id.'/approval')->assertNotFound();
     $this->put(route('admin.users.roles.update', $actor), ['role_ids' => [$protected->id]])->assertForbidden();
     $this->put(route('admin.users.roles.update', $user), ['role_ids' => [$protected->id]])->assertForbidden();
 
-    expect($user->refresh()->status)->toBe(AccountStatus::Pending)
+    expect($user->refresh()->status)->toBe(AccountStatus::Active)
         ->and($user->roles)->toHaveCount(0);
 });
 
@@ -120,16 +119,29 @@ test('deactivation clears session records and remember tokens and supports audit
     expect($user->refresh()->status)->toBe(AccountStatus::Active);
 });
 
-test('administrators create pending accounts with a secure password link', function () {
+test('user creation is disabled even for administrators', function () {
     Notification::fake();
     $actor = demoIdentityUser('Administrator');
 
-    $this->actingAs($actor)->withSession(identityProof())
-        ->post(route('admin.users.store'), ['name' => 'New hire', 'email' => 'NewHire@example.com'])
-        ->assertSessionHasNoErrors();
+    $this->actingAs($actor)->get(route('admin.users.index'))
+        ->assertInertia(fn (Assert $page) => $page->component('admin/users')->missing('canCreate'));
+    $this->postJson(route('admin.users.store'), ['name' => 'New hire', 'email' => 'newhire@example.com'])
+        ->assertForbidden()->assertJsonPath('message', 'User creation is disabled.');
 
-    $user = User::query()->where('email', 'newhire@example.com')->firstOrFail();
-    expect($user->status)->toBe(AccountStatus::Pending);
-    Notification::assertSentTo($user, ResetPassword::class);
-    $this->assertDatabaseHas('audit_records', ['action' => 'user.created', 'subject_id' => $user->id]);
+    $this->assertDatabaseMissing('users', ['email' => 'newhire@example.com']);
+    Notification::assertNothingSent();
+});
+
+test('the status migration deactivates legacy pending accounts and preserves active ones', function () {
+    $migration = require database_path('migrations/2026_11_29_163123_remove_pending_account_status.php');
+    $migration->down();
+
+    $legacy = User::factory()->create();
+    $active = User::factory()->create();
+    DB::table('users')->where('id', $legacy->id)->update(['status' => 'pending']);
+
+    $migration->up();
+
+    expect($legacy->refresh()->status)->toBe(AccountStatus::Inactive)
+        ->and($active->refresh()->status)->toBe(AccountStatus::Active);
 });

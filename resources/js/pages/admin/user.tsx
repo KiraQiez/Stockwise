@@ -3,13 +3,7 @@ import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Errors, Field } from '@/features/identity/admin-controls';
 import type { Account, RoleOption } from '@/features/identity/admin-controls';
-import {
-    approve,
-    index,
-    resetPassword,
-    status,
-    update,
-} from '@/routes/admin/users';
+import { index, resetPassword, status, update } from '@/routes/admin/users';
 import { update as updateRoles } from '@/routes/admin/users/roles';
 
 type Props = {
@@ -17,7 +11,6 @@ type Props = {
     roles: RoleOption[];
     can: {
         update: boolean;
-        approve: boolean;
         assign: boolean;
         status: boolean;
         reset: boolean;
@@ -26,13 +19,10 @@ type Props = {
 
 export default function User({ account, can, roles }: Props) {
     const grants = useForm({ role_ids: account.roles.map((role) => role.id) });
-    const approving = account.status === 'pending' && can.approve;
 
     function saveRoles(event: FormEvent) {
         event.preventDefault();
-        grants.submit(
-            approving ? approve(account.id) : updateRoles(account.id),
-        );
+        grants.submit(updateRoles(account.id));
     }
 
     return (
@@ -118,16 +108,8 @@ export default function User({ account, can, roles }: Props) {
                             ))}
                         </fieldset>
                         <Errors errors={grants.errors} />
-                        <Button
-                            type="submit"
-                            disabled={
-                                grants.processing ||
-                                (approving && grants.data.role_ids.length === 0)
-                            }
-                        >
-                            {approving
-                                ? 'Approve with selected roles'
-                                : 'Save roles'}
+                        <Button type="submit" disabled={grants.processing}>
+                            Save roles
                         </Button>
                     </form>
                 ) : (

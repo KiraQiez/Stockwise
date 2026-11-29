@@ -12,20 +12,36 @@ import type {
     RoleOption,
 } from '@/features/identity/admin-controls';
 import { Button } from '@/components/ui/button';
-import { index, show, store } from '@/routes/admin/users';
+import { index, show } from '@/routes/admin/users';
 
 type Props = {
     users: Page<Account>;
     roles: RoleOption[];
     filters: { search?: string; status?: AccountStatus; role?: number };
-    canCreate: boolean;
 };
 
-export default function Users({ users, roles, filters, canCreate }: Props) {
+export default function Users({ users, roles, filters }: Props) {
     return (
         <div className="space-y-6 p-4 sm:p-6">
             <Head title="Users" />
-            <h1 className="text-2xl font-semibold">Users</h1>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <h1 className="text-2xl font-semibold">Users</h1>
+                <div className="space-y-1 sm:text-right">
+                    <Button
+                        type="button"
+                        disabled
+                        aria-describedby="create-user-disabled"
+                    >
+                        Create user
+                    </Button>
+                    <p
+                        id="create-user-disabled"
+                        className="text-sm text-muted-foreground"
+                    >
+                        User creation is disabled in this showcase.
+                    </p>
+                </div>
+            </div>
             <Form {...index.form()} className="flex flex-wrap items-end gap-3">
                 {({ errors }) => (
                     <>
@@ -43,7 +59,6 @@ export default function Users({ users, roles, filters, canCreate }: Props) {
                                 className={selectClass}
                             >
                                 <option value="">All statuses</option>
-                                <option value="pending">Pending</option>
                                 <option value="active">Active</option>
                                 <option value="inactive">Inactive</option>
                             </select>
@@ -70,39 +85,6 @@ export default function Users({ users, roles, filters, canCreate }: Props) {
                     </>
                 )}
             </Form>
-            {canCreate && (
-                <details className="rounded-lg border p-4">
-                    <summary className="cursor-pointer font-medium">
-                        Create a pending account
-                    </summary>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                        The user receives a secure link to set their password.
-                    </p>
-                    <Form {...store.form()} className="mt-4 max-w-md space-y-3">
-                        {({ errors, processing }) => (
-                            <>
-                                <Field
-                                    label="Name"
-                                    name="name"
-                                    required
-                                    maxLength={255}
-                                />
-                                <Field
-                                    label="Email"
-                                    name="email"
-                                    type="email"
-                                    required
-                                    maxLength={255}
-                                />
-                                <Errors errors={errors} />
-                                <Button type="submit" disabled={processing}>
-                                    Create account
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-                </details>
-            )}
             {users.data.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                     No users match these filters.

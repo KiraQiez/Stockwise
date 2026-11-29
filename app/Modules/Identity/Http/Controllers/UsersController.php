@@ -40,7 +40,6 @@ class UsersController
                 ->orderBy('name')->orderBy('id')->paginate(25)->withQueryString(),
             'roles' => $this->roles(),
             'filters' => $filters,
-            'canCreate' => $request->user()->can(Capability::CreateUsers->value),
         ]);
     }
 
@@ -65,22 +64,11 @@ class UsersController
             'roles' => $roleOptions,
             'can' => [
                 'update' => $manageable && $actor->can(Capability::UpdateUsers->value),
-                'approve' => $manageable && $actor->isNot($user) && $actor->can(Capability::ApproveUsers->value) && $actor->can(Capability::AssignRoles->value),
                 'assign' => $manageable && $actor->isNot($user) && $actor->can(Capability::AssignRoles->value),
                 'status' => $manageable && $actor->can(Capability::DeactivateUsers->value),
                 'reset' => $manageable && $actor->can(Capability::ResetUserPasswords->value),
             ],
         ]);
-    }
-
-    public function store(Request $request, ManageUsers $users): RedirectResponse
-    {
-        Gate::authorize(Capability::CreateUsers->value);
-        $request->merge(['email' => Str::lower($request->string('email')->trim()->toString())]);
-        $input = $request->validate($this->profileRules());
-        $user = $users->create($request->user(), $input['name'], $input['email']);
-
-        return to_route('admin.users.show', $user);
     }
 
     public function update(Request $request, User $user, ManageUsers $users): RedirectResponse
@@ -89,14 +77,6 @@ class UsersController
         $request->merge(['email' => Str::lower($request->string('email')->trim()->toString())]);
         $input = $request->validate($this->profileRules($user->id));
         $users->updateProfile($request->user(), $user, $input['name'], $input['email']);
-
-        return back();
-    }
-
-    public function approve(Request $request, User $user, ManageUsers $users): RedirectResponse
-    {
-        Gate::authorize(Capability::ApproveUsers->value);
-        $users->assignRoles($request->user(), $user, $this->roleIds($request), approve: true);
 
         return back();
     }
@@ -112,7 +92,7 @@ class UsersController
     public function status(Request $request, User $user, ManageUsers $users): RedirectResponse
     {
         Gate::authorize(Capability::DeactivateUsers->value);
-        $input = $request->validate(['status' => ['required', Rule::enum(AccountStatus::class)->only([AccountStatus::Active, AccountStatus::Inactive])]]);
+        $input = $request->validate(['status' => ['required', Rule::enum(AccountStatus::class)]]);
         $users->changeStatus($request->user(), $user, AccountStatus::from($input['status']));
 
         return back();

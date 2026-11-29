@@ -10,7 +10,7 @@ This matrix defines initial grants as capabilities ship. Phase 2 seeds only the 
 
 | Capabilities                                                                                                                                 | Other initial roles                                                    |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `users.view`, `users.create`, `users.update`, `users.approve`, `users.deactivate`, `users.reset_password`                                    | Administrator                                                          |
+| `users.view`, `users.update`, `users.deactivate`, `users.reset_password`                                                                     | Administrator                                                          |
 | `roles.view`, `roles.create`, `roles.update`, `roles.delete`, `roles.assign`, `roles.manage_permissions`                                     | Administrator                                                          |
 | `roles.manage_protected`                                                                                                                     | Reserved for Super Admin                                               |
 | `products.view`                                                                                                                              | Administrator, Warehouse Manager, Warehouse Staff, Procurement Officer |
@@ -31,9 +31,10 @@ Administrator defaults include operational grants so routine delegation can work
 
 ## Account lifecycle
 
-1. **Pending.** An administrator can create a pending record to demonstrate account management. Pending accounts have no operational access.
-2. **Active.** An administrator with approval and role-assignment authority assigns at least one eligible role and approves in one audited action. Administrators may create a pending account and send a secure setup link. They do not choose or see the user's password.
-3. **Inactive.** Deactivation blocks sign-in, expires active database sessions and remember tokens, and retains the account and its history. Reactivation checks the resulting effective permissions and the administrator's authority over them. Account closure uses the same deactivation flow.
+1. **Active.** The demo seeder creates accounts with their initial roles. Administrators can assign roles and reactivate eligible accounts.
+2. **Inactive.** Deactivation blocks sign-in, expires active database sessions and remember tokens, and retains the account and its history. Reactivation checks the resulting effective permissions and the administrator's authority over them. Account closure uses the same deactivation flow.
+
+User creation and public registration are disabled in the showcase. Records from the former pending workflow migrated to inactive without gaining access.
 
 Use Fortify for sign-in, password confirmation, and recovery. The configured demo roster is the only set of email addresses accepted at sign-in. Demo addresses remain fixed and the seeder assigns roles to newly created fixtures. Public registration, email verification, and MFA are disabled.
 

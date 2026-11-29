@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use App\Modules\Identity\AccountStatus;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the register page shows the disabled registration screen', function () {
@@ -21,10 +20,7 @@ test('public registration submissions are refused', function () {
     $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
 });
 
-test('pending accounts see the approval screen without an email verification step', function () {
-    $user = User::factory()->unverified()->create(['status' => AccountStatus::Pending]);
-
-    $this->actingAs($user)->get(route('account.status'))
-        ->assertInertia(fn (Assert $page) => $page->component('auth/account-status'));
+test('the retired approval and verification pages are unavailable', function () {
+    $this->actingAs(User::factory()->create())->get('/account-status')->assertNotFound();
     $this->get('/email/verify')->assertNotFound();
 });

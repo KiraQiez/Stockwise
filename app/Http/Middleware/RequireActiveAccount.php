@@ -16,11 +16,7 @@ class RequireActiveAccount
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()?->status !== AccountStatus::Active) {
-            abort_if($request->expectsJson(), 403);
-
-            return to_route('account.status');
-        }
+        abort_unless($request->user()?->status === AccountStatus::Active, 403);
 
         return $next($request);
     }

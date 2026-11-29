@@ -5,9 +5,7 @@ namespace App\Modules\Identity;
 enum Capability: string
 {
     case ViewUsers = 'users.view';
-    case CreateUsers = 'users.create';
     case UpdateUsers = 'users.update';
-    case ApproveUsers = 'users.approve';
     case DeactivateUsers = 'users.deactivate';
     case ResetUserPasswords = 'users.reset_password';
     case ViewRoles = 'roles.view';

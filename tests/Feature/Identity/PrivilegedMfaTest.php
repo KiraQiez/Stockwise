@@ -9,16 +9,16 @@ beforeEach(function () {
     $this->seed(IdentityPermissionsSeeder::class);
 });
 
-test('bootstrap activates one existing demo account without email verification', function () {
-    $user = User::factory()->unverified()->create(['email' => 'superadmin@example.com', 'status' => AccountStatus::Pending]);
-    $other = User::factory()->unverified()->create(['email' => 'admin@example.com', 'status' => AccountStatus::Pending]);
+test('bootstrap assigns the first super admin to an existing demo account', function () {
+    $user = User::factory()->unverified()->create(['email' => 'superadmin@example.com', 'status' => AccountStatus::Active]);
+    $other = User::factory()->unverified()->create(['email' => 'admin@example.com', 'status' => AccountStatus::Active]);
 
     $this->artisan('stockwise:bootstrap-super-admin', ['email' => $user->email])->assertSuccessful();
     $this->artisan('stockwise:bootstrap-super-admin', ['email' => $other->email])->assertFailed();
 
     expect($user->refresh()->hasRole(Role::SUPER_ADMIN))->toBeTrue()
         ->and($user->status)->toBe(AccountStatus::Active)
-        ->and($other->refresh()->status)->toBe(AccountStatus::Pending);
+        ->and($other->refresh()->hasRole(Role::SUPER_ADMIN))->toBeFalse();
 
     $this->actingAs($user)->get(route('admin.users.index'))->assertOk();
 });
@@ -58,10 +58,10 @@ test('the last active demo super admin cannot close their account or move their 
         ->and($user->email)->toBe('superadmin@example.com');
 });
 
-test('an admin cannot create a competing account with a reserved demo address', function () {
+test('user creation refuses reserved demo addresses as well', function () {
     $user = demoIdentityUser('Administrator');
 
     $this->actingAs($user)->withSession(identityProof())
-        ->post(route('admin.users.store'), ['name' => 'Reserve', 'email' => 'analyst@example.com'])->assertSessionHasErrors('email');
+        ->post(route('admin.users.store'), ['name' => 'Reserve', 'email' => 'analyst@example.com'])->assertForbidden();
     $this->assertDatabaseMissing('users', ['email' => 'analyst@example.com']);
 });

@@ -10,29 +10,11 @@ use App\Modules\Identity\Capability;
 use App\Modules\Identity\Models\Role;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ManageUsers
 {
     public function __construct(private IdentityChanges $changes, private RecordAudit $audit) {}
-
-    public function create(User $actor, string $name, string $email): User
-    {
-        return $this->changes->run(function () use ($actor, $name, $email): User {
-            $actor = $this->changes->authorize($actor, Capability::CreateUsers);
-            if (array_key_exists($email, config('showcase.accounts'))) {
-                throw ValidationException::withMessages(['email' => 'Demo addresses are reserved for the demo seeder.']);
-            }
-
-            $user = User::query()->create(['name' => $name, 'email' => $email, 'password' => Str::random(64)]);
-
-            $this->audit->handle(AuditEvent::UserCreated, $user->id, $actor->id);
-            DB::afterCommit(fn () => Password::sendResetLink(['email' => $user->email]));
-
-            return $user;
-        });
-    }
 
     public function updateProfile(User $actor, User $user, string $name, string $email): void
     {
@@ -73,13 +55,10 @@ class ManageUsers
     }
 
     /** @param list<int> $roleIds */
-    public function assignRoles(User $actor, User $user, array $roleIds, bool $approve = false): void
+    public function assignRoles(User $actor, User $user, array $roleIds): void
     {
-        $this->changes->run(function () use ($actor, $user, $roleIds, $approve): void {
+        $this->changes->run(function () use ($actor, $user, $roleIds): void {
             $actor = $this->changes->authorize($actor, Capability::AssignRoles);
-            if ($approve) {
-                $this->changes->authorize($actor, Capability::ApproveUsers);
-            }
 
             abort_if($actor->is($user), 403);
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
@@ -97,21 +76,14 @@ class ManageUsers
                 }
             }
 
-            if ($approve && ($user->status !== AccountStatus::Pending || $roles->isEmpty())) {
-                throw ValidationException::withMessages(['account' => 'Approval requires a pending account and at least one role.']);
-            }
-
             if ($user->hasRole(Role::SUPER_ADMIN, 'web') && ! $roles->contains('name', Role::SUPER_ADMIN)) {
                 $this->changes->protectLastSuperAdmin($user);
             }
 
             $previousRoleIds = array_values($user->roles->map(fn ($role): int => (int) $role->getKey())->all());
             $user->syncRoles($roles);
-            if ($approve) {
-                $user->forceFill(['status' => AccountStatus::Active])->save();
-            }
 
-            $this->audit->handle($approve ? AuditEvent::UserApproved : AuditEvent::UserRolesChanged, $user->id, $actor->id, [
+            $this->audit->handle(AuditEvent::UserRolesChanged, $user->id, $actor->id, [
                 'previous_role_ids' => $previousRoleIds,
                 'role_ids' => $roleIds,
             ]);

@@ -1,6 +1,6 @@
 # Roadmap and implementation checklist
 
-Phase 2 is complete on `staging`. Catalog and Warehouse are next. The showcase uses seeded demo sign-ins, custom roles, and identity audit history. Public registration is disabled and demo sign-in has no verification or MFA step. The original release plan tracks Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
+Phase 2 is complete on `staging`. Catalog and Warehouse are next. The showcase uses seeded demo sign-ins, custom roles, and identity audit history. Public registration and user creation are disabled. Account status is active or inactive, and demo sign-in has no verification or MFA step. The original release plan tracks Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
 
 ## Milestones
 
