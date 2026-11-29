@@ -31,17 +31,17 @@ Administrator defaults include operational grants so routine delegation can work
 
 ## Account lifecycle
 
-1. **Pending.** Public signup creates a pending record. The user can verify their email, view their status, sign out, and use password recovery. Operational access is denied.
-2. **Active.** An administrator with approval and role-assignment authority reviews a verified applicant, assigns at least one eligible role, and approves in one audited action. Administrators may create a pending account and send a secure setup link. They do not choose or see the user's password.
+1. **Pending.** An administrator can create a pending record to demonstrate account management. Pending accounts have no operational access.
+2. **Active.** An administrator with approval and role-assignment authority assigns at least one eligible role and approves in one audited action. Administrators may create a pending account and send a secure setup link. They do not choose or see the user's password.
 3. **Inactive.** Deactivation blocks sign-in, expires active database sessions and remember tokens, and retains the account and its history. Reactivation checks the resulting effective permissions and the administrator's authority over them. Account closure uses the same deactivation flow.
 
-Preserve Fortify signup, login, reset, and settings entry points where they fit this lifecycle. Require verification and active status for protected application routes. A changed email requires verification before access resumes. Use Fortify's MFA and recent password confirmation for privileged administration. Validate status at authentication and on protected requests.
+Use Fortify for sign-in, password confirmation, and recovery. The configured demo roster is the only set of email addresses accepted at sign-in. Demo addresses remain fixed and the seeder assigns roles to newly created fixtures. Public registration, email verification, and MFA are disabled.
 
 ## Delegation and revocation
 
-- Require the relevant administration capability and recheck current database grants inside the sensitive mutation. The actor must be authorized over the target's effective privileges and the capabilities affected by a role or membership change. Treat account activation, password reset, email and MFA changes, grant edits, and role deletion as security-sensitive changes.
+- Require the relevant administration capability and recheck current database grants inside the sensitive mutation. The actor must be authorized over the target's effective privileges and the capabilities affected by a role or membership change. Treat account activation, password reset, email changes, grant edits, and role deletion as security-sensitive changes.
 - Block self-grants and edits to roles held by the actor. Reserve protected role assignments and management of protected accounts for authorized Super Admins. The protected role has an immutable identifier. Seeded defaults remain available. Only unassigned custom roles are eligible for deletion.
-- Serialize changes that can affect protected authority and check the post-change state. After controlled bootstrap, preserve at least one active, verified, MFA-enrolled Super Admin across concurrent role removals, deactivations, and changes to verification or MFA.
+- Serialize changes that can affect protected authority and check the post-change state. Preserve at least one active Super Admin on the demo roster across concurrent role removals and deactivations.
 - Apply revocations on the next protected server request, even when the session stays signed in. Use request-local permission caching and fresh user and permission state for permission-aware jobs. Record successful security changes within their transaction and send denied or suspicious attempts to security logging.
 
 At the UI, group capabilities by module, support selecting and clearing each group, and show the role's assigned users plus an account's effective permissions. Filter controls according to policy results and give a reason when a system role or protected account cannot be edited. Check the same controls through direct requests. [Identity workflows](modules/IDENTITY.md), [Security](../../docs/SECURITY.md), [Spatie cache behavior](https://spatie.be/docs/laravel-permission/v8/advanced-usage/cache)

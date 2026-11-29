@@ -5,7 +5,7 @@ use App\Modules\Identity\AccountStatus;
 use Database\Seeders\DemoUsersSeeder;
 use Illuminate\Support\Facades\Hash;
 
-test('the demo seeder creates seven verified users with the requested roles', function () {
+test('the demo seeder creates seven active users with the requested roles', function () {
     $this->seed(DemoUsersSeeder::class);
 
     $assignments = [
@@ -25,7 +25,7 @@ test('the demo seeder creates seven verified users with the requested roles', fu
         $user = User::query()->where('email', $address.'@example.com')->firstOrFail();
 
         expect($user->status)->toBe(AccountStatus::Active)
-            ->and($user->hasVerifiedEmail())->toBeTrue()
+            ->and($user->email_verified_at)->toBeNull()
             ->and($user->hasExactRoles([$role], 'web'))->toBeTrue()
             ->and(Hash::check('password', $user->password))->toBeTrue();
     }
@@ -45,7 +45,7 @@ test('seeding never elevates or resets an existing account with a demo address',
     $this->seed(DemoUsersSeeder::class);
 
     expect($user->refresh()->status)->toBe(AccountStatus::Pending)
-        ->and($user->hasVerifiedEmail())->toBeFalse()
+        ->and($user->email_verified_at)->toBeNull()
         ->and($user->roles)->toHaveCount(0)
         ->and(Hash::check('my-existing-password', $user->password))->toBeTrue();
 });

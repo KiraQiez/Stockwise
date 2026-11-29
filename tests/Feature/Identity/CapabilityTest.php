@@ -18,9 +18,9 @@ test('seeding keeps existing role grants and reconciles registered capabilities'
         ->and(Role::findByName(Role::SUPER_ADMIN, 'web')->permissions)->toHaveCount(count(Capability::cases()));
 });
 
-test('registered capabilities require a role grant on an active verified account', function () {
+test('registered capabilities require a role grant on an active account', function () {
     $this->seed(IdentityPermissionsSeeder::class);
-    $user = User::factory()->create();
+    $user = User::factory()->unverified()->create();
     $role = Role::findByName('Administrator', 'web');
     $role->givePermissionTo(Permission::findOrCreate('not.registered', 'web'));
     $user->assignRole($role);

@@ -5,7 +5,7 @@ use App\Modules\Identity\Http\Controllers\RolesController;
 use App\Modules\Identity\Http\Controllers\UsersController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'account.active', 'verified', 'admin.mfa'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'account.active'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('users', [UsersController::class, 'index'])->name('users.index');
     Route::get('users/{user}', [UsersController::class, 'show'])->name('users.show');
     Route::get('roles', [RolesController::class, 'index'])->name('roles.index');

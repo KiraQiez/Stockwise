@@ -7,8 +7,8 @@ export default function AccountStatus() {
         <>
             <Head title="Account pending approval" />
             <p className="text-sm text-muted-foreground">
-                Your email is verified. An administrator must approve your
-                account before you can use StockWise.
+                An administrator must approve your account before you can use
+                StockWise.
             </p>
             <Form {...logout.form()}>
                 <Button type="submit" variant="outline" className="w-full">

@@ -20,8 +20,8 @@ final class ConcurrentSuperAdminTest extends TestCase
     public function test_two_independent_connections_cannot_remove_both_eligible_super_admins(): void
     {
         $this->seed(IdentityPermissionsSeeder::class);
-        $first = $this->eligibleSuperAdmin();
-        $second = $this->eligibleSuperAdmin();
+        $first = $this->eligibleSuperAdmin('superadmin@example.com');
+        $second = $this->eligibleSuperAdmin('admin@example.com');
 
         if (! function_exists('pcntl_fork')) {
             $this->markTestSkipped('The process control extension is required for concurrent PostgreSQL requests.');
@@ -97,11 +97,8 @@ final class ConcurrentSuperAdminTest extends TestCase
         });
     }
 
-    private function eligibleSuperAdmin(): User
+    private function eligibleSuperAdmin(string $email): User
     {
-        return User::factory()->create([
-            'two_factor_secret' => encrypt('test enrollment'),
-            'two_factor_confirmed_at' => now(),
-        ])->assignRole(Role::SUPER_ADMIN);
+        return User::factory()->unverified()->create(['email' => $email])->assignRole(Role::SUPER_ADMIN);
     }
 }

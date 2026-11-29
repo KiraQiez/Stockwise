@@ -24,7 +24,7 @@ Use committed fixtures and separate connections for lock tests. Coordinate the c
 
 ## Browser acceptance
 
-Exercise signup, approval and login, role and permission editing, a purchase receipt, a transfer receipt, and a shipment through the starter-backed interface. Check keyboard navigation and form errors, narrow layouts, disabled and loading states, duplicate submission, and recovery after a domain conflict. Exercise permission revocation with a signed-in browser and verify the backend also rejects a direct unauthorized request.
+Exercise demo sign-in, disabled signup, account approval, role and permission editing, a purchase receipt, a transfer receipt, and a shipment through the starter-backed interface. Check keyboard navigation and form errors, narrow layouts, disabled and loading states, duplicate submission, and recovery after a domain conflict. Exercise permission revocation with a signed-in browser and verify the backend also rejects a direct unauthorized request.
 
 ## Quality gate
 

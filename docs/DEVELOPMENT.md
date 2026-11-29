@@ -37,23 +37,9 @@ Set the test server's loopback host and port in `.env.testing`. Generate the tes
 
 Enable PHP's `pcntl` extension to run the test that exercises concurrent Super Admin changes using two PostgreSQL connections.
 
-## First administrator
-
-1. Run the migrations and seed the identity registry in the intended environment.
-2. Sign up with the email that will hold the first Super Admin role, then open the verification link. With the local log mailer, the link is in the local mail output.
-3. Run the bootstrap command with that verified account's email. After activation, sign in and confirm two-factor authentication under **Settings → Security**. Save the recovery codes before using Administration.
-
-```bash
-php artisan migrate --no-interaction
-php artisan db:seed --class=IdentityPermissionsSeeder --no-interaction
-php artisan stockwise:bootstrap-super-admin admin@example.test --no-interaction
-```
-
-The bootstrap command only runs before any Super Admin is assigned. Accounts created by the starter before these migrations enter pending status and retain their existing credentials. Verified users can be approved from **Users**. Unverified users need to verify their email first.
-
 ## Demo accounts
 
-After migrating a local database, run `php artisan db:seed --class=DemoUsersSeeder --no-interaction` to create seven active, verified demo accounts. Existing accounts keep their passwords, roles, and status.
+After migrating a local database, run `php artisan db:seed --class=DemoUsersSeeder --no-interaction` to create seven active demo accounts. Existing accounts keep their passwords, roles, and status.
 
 | Email                            | Role                |
 | -------------------------------- | ------------------- |
@@ -65,7 +51,7 @@ After migrating a local database, run `php artisan db:seed --class=DemoUsersSeed
 | `procurementofficer@example.com` | Procurement Officer |
 | `analyst@example.com`            | Analyst             |
 
-Each demo account starts with the password `password`. Sign in as the demo Super Admin or Administrator and enroll MFA under **Settings → Security** before opening Administration. The demo Super Admin already has its role, so the bootstrap command is only for environments without an assigned Super Admin.
+Each demo account starts with the password `password`. Open the login page and select the account you want to use. The demo Super Admin and Administrator can open Administration after sign-in and use their password to confirm sensitive changes. Public registration is disabled.
 
 ## Troubleshooting
 

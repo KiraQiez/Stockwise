@@ -4,7 +4,6 @@ namespace App\Modules\Identity\Actions;
 
 use App\Models\User;
 use App\Modules\Identity\AccountStatus;
-use App\Modules\Identity\AdminSession;
 use App\Modules\Identity\Capability;
 use App\Modules\Identity\Models\Role;
 use Closure;
@@ -34,7 +33,6 @@ class IdentityChanges
     {
         $actor = User::query()->findOrFail($actor->id);
         Gate::forUser($actor)->authorize($capability->value);
-        AdminSession::authorizeSensitiveChange($actor, request());
 
         return $actor;
     }
@@ -69,20 +67,19 @@ class IdentityChanges
 
     public function protectLastSuperAdmin(User $user): void
     {
-        if ($user->status !== AccountStatus::Active || ! $user->hasVerifiedEmail()
-            || ! $user->hasEnabledTwoFactorAuthentication() || ! $user->hasRole(Role::SUPER_ADMIN, 'web')
-        ) {
+        $demoEmails = array_keys(config('showcase.accounts'));
+
+        if ($user->status !== AccountStatus::Active || ! in_array($user->email, $demoEmails, true)
+            || ! $user->hasRole(Role::SUPER_ADMIN, 'web')) {
             return;
         }
 
         if (! User::role(Role::SUPER_ADMIN, 'web')
             ->whereKeyNot($user->id)
             ->where('status', AccountStatus::Active)
-            ->whereNotNull('email_verified_at')
-            ->whereNotNull('two_factor_confirmed_at')
-            ->whereNotNull('two_factor_secret')
+            ->whereIn('email', $demoEmails)
             ->exists()) {
-            throw ValidationException::withMessages(['account' => 'Keep at least one active, verified Super Admin with confirmed two-factor authentication.']);
+            throw ValidationException::withMessages(['account' => 'Keep at least one active demo Super Admin.']);
         }
     }
 

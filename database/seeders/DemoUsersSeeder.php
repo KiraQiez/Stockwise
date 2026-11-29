@@ -21,20 +21,12 @@ class DemoUsersSeeder extends Seeder
 
         $this->call(IdentityPermissionsSeeder::class);
 
-        $accounts = [
-            'superadmin' => ['Super Admin', Role::SUPER_ADMIN],
-            'admin' => ['Administrator', 'Administrator'],
-            'warehousemanager' => ['Warehouse Manager', 'Warehouse Manager'],
-            'warehousestaff1' => ['Warehouse Staff 1', 'Warehouse Staff'],
-            'warehousestaff2' => ['Warehouse Staff 2', 'Warehouse Staff'],
-            'procurementofficer' => ['Procurement Officer', 'Procurement Officer'],
-            'analyst' => ['Analyst', 'Analyst'],
-        ];
-
-        $changes->run(function () use ($accounts, $audit): void {
-            foreach ($accounts as $address => [$name, $roleName]) {
-                $email = $address.'@example.com';
-                $user = User::query()->firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password']);
+        $changes->run(function () use ($audit): void {
+            foreach (config('showcase.accounts') as $email => $account) {
+                $user = User::query()->firstOrCreate(
+                    ['email' => $email],
+                    ['name' => $account['name'], 'password' => config('showcase.password')],
+                );
 
                 if (! $user->wasRecentlyCreated) {
                     $this->command?->line("Kept existing account {$email}.");
@@ -42,8 +34,8 @@ class DemoUsersSeeder extends Seeder
                     continue;
                 }
 
-                $role = Role::findByName($roleName, 'web');
-                $user->forceFill(['status' => AccountStatus::Active, 'email_verified_at' => now()])->save();
+                $role = Role::findByName($account['role'], 'web');
+                $user->forceFill(['status' => AccountStatus::Active])->save();
                 $user->assignRole($role);
                 $audit->handle(AuditEvent::UserApproved, $user->id, details: ['role_ids' => [(int) $role->getKey()]]);
             }

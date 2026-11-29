@@ -13,7 +13,7 @@ type PageProps = {
     auth: Auth;
 };
 
-export default function Profile() {
+export default function Profile({ demoEmail }: { demoEmail: boolean }) {
     const { auth } = usePage<PageProps>().props;
 
     return (
@@ -26,7 +26,11 @@ export default function Profile() {
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Update your name and email address"
+                    description={
+                        demoEmail
+                            ? 'Update your name'
+                            : 'Update your name and email address'
+                    }
                 />
 
                 <Form
@@ -65,6 +69,7 @@ export default function Profile() {
                                     type="email"
                                     className="mt-1 block w-full"
                                     defaultValue={auth.user.email}
+                                    readOnly={demoEmail}
                                     name="email"
                                     required
                                     autoComplete="username"

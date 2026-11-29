@@ -13,7 +13,7 @@ import {
 import { update as updateRoles } from '@/routes/admin/users/roles';
 
 type Props = {
-    account: Account & { permissions: string[] };
+    account: Account & { permissions: string[]; demo_email: boolean };
     roles: RoleOption[];
     can: {
         update: boolean;
@@ -48,10 +48,7 @@ export default function User({ account, can, roles }: Props) {
                 <h1 className="text-2xl font-semibold">{account.name}</h1>
                 <p className="text-sm text-muted-foreground">
                     {account.email} ·{' '}
-                    <span className="capitalize">{account.status}</span> ·{' '}
-                    {account.email_verified_at
-                        ? 'Email verified'
-                        : 'Email unverified'}
+                    <span className="capitalize">{account.status}</span>
                 </p>
             </header>
             {can.update && (
@@ -73,6 +70,7 @@ export default function User({ account, can, roles }: Props) {
                                 name="email"
                                 type="email"
                                 defaultValue={account.email}
+                                readOnly={account.demo_email}
                                 required
                             />
                             <Errors errors={errors} />
@@ -119,20 +117,12 @@ export default function User({ account, can, roles }: Props) {
                                 </label>
                             ))}
                         </fieldset>
-                        {approving && !account.email_verified_at && (
-                            <p className="text-sm text-muted-foreground">
-                                The user must verify their email before
-                                approval.
-                            </p>
-                        )}
                         <Errors errors={grants.errors} />
                         <Button
                             type="submit"
                             disabled={
                                 grants.processing ||
-                                (approving &&
-                                    (!account.email_verified_at ||
-                                        grants.data.role_ids.length === 0))
+                                (approving && grants.data.role_ids.length === 0)
                             }
                         >
                             {approving

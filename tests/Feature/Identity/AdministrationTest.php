@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use App\Modules\Identity\AccountStatus;
-use App\Modules\Identity\AdminSession;
 use App\Modules\Identity\Capability;
 use App\Modules\Identity\Models\Role;
 use Database\Seeders\IdentityPermissionsSeeder;
@@ -16,30 +15,22 @@ beforeEach(function () {
     $this->seed(IdentityPermissionsSeeder::class);
 });
 
-function enrolledIdentityUser(string|Role $role): User
+function demoIdentityUser(string|Role $role): User
 {
-    $user = User::factory()->create([
-        'two_factor_secret' => encrypt('test enrollment'),
-        'two_factor_confirmed_at' => now(),
-    ]);
-
-    return $user->assignRole($role);
+    return User::factory()->create()->assignRole($role);
 }
 
-function identityProof(User $user): array
+function identityProof(): array
 {
-    return [
-        'identity.mfa' => AdminSession::proof($user),
-        'auth.password_confirmed_at' => now()->getTimestamp(),
-    ];
+    return ['auth.password_confirmed_at' => now()->getTimestamp()];
 }
 
-test('an administrator approves a verified account with roles and can find its audit record', function () {
-    $actor = enrolledIdentityUser('Administrator');
-    $user = User::factory()->create(['status' => AccountStatus::Pending]);
+test('an administrator approves a pending unverified account with roles and can find its audit record', function () {
+    $actor = demoIdentityUser('Administrator');
+    $user = User::factory()->unverified()->create(['status' => AccountStatus::Pending]);
     $role = Role::findByName('Warehouse Staff', 'web');
 
-    $this->actingAs($actor)->withSession(identityProof($actor))
+    $this->actingAs($actor)->withSession(identityProof())
         ->post(route('admin.users.approve', $user), ['role_ids' => [$role->id]])
         ->assertSessionHasNoErrors();
 
@@ -55,14 +46,14 @@ test('an administrator approves a verified account with roles and can find its a
             ->missing('records.data.0.details.email'));
 });
 
-test('approval rejects unverified accounts, self-assignment, and protected role grants', function () {
-    $actor = enrolledIdentityUser('Administrator');
+test('approval rejects missing roles, self-assignment, and protected role grants', function () {
+    $actor = demoIdentityUser('Administrator');
     $user = User::factory()->unverified()->create(['status' => AccountStatus::Pending]);
     $role = Role::findByName('Warehouse Staff', 'web');
     $protected = Role::findByName(Role::SUPER_ADMIN, 'web');
 
-    $this->actingAs($actor)->withSession(identityProof($actor))
-        ->post(route('admin.users.approve', $user), ['role_ids' => [$role->id]])->assertSessionHasErrors('account');
+    $this->actingAs($actor)->withSession(identityProof())
+        ->post(route('admin.users.approve', $user), ['role_ids' => []])->assertSessionHasErrors('account');
     $this->put(route('admin.users.roles.update', $actor), ['role_ids' => [$protected->id]])->assertForbidden();
     $this->put(route('admin.users.roles.update', $user), ['role_ids' => [$protected->id]])->assertForbidden();
 
@@ -71,26 +62,26 @@ test('approval rejects unverified accounts, self-assignment, and protected role 
 });
 
 test('an administrator manages custom roles and revocation applies to an existing session', function () {
-    $actor = enrolledIdentityUser('Administrator');
+    $actor = demoIdentityUser('Administrator');
     $viewAudit = Permission::findByName(Capability::ViewAudit->value, 'web');
     $viewRoles = Permission::findByName(Capability::ViewRoles->value, 'web');
 
-    $this->actingAs($actor)->withSession(identityProof($actor))
+    $this->actingAs($actor)->withSession(identityProof())
         ->post(route('admin.roles.store'), ['name' => 'Auditor', 'description' => 'Reads audit history', 'permission_ids' => [$viewAudit->id, $viewRoles->id]])
         ->assertSessionHasNoErrors();
     $role = Role::findByName('Auditor', 'web');
-    $auditor = enrolledIdentityUser($role);
+    $auditor = demoIdentityUser($role);
 
-    $this->actingAs($auditor)->withSession(identityProof($auditor))
+    $this->actingAs($auditor)->withSession(identityProof())
         ->get(route('admin.audit.index'))->assertOk();
-    $this->actingAs($actor)->withSession(identityProof($actor))
+    $this->actingAs($actor)->withSession(identityProof())
         ->patch(route('admin.roles.update', $role), ['name' => 'Auditor', 'permission_ids' => [$viewRoles->id]])->assertSessionHasNoErrors();
 
-    $this->actingAs($auditor->fresh())->withSession(identityProof($auditor))
+    $this->actingAs($auditor->fresh())->withSession(identityProof())
         ->get(route('admin.audit.index'))->assertForbidden();
     $this->get(route('admin.roles.show', $role))->assertInertia(fn (Assert $page) => $page->has('members.data', 1));
 
-    $this->actingAs($actor)->withSession(identityProof($actor))
+    $this->actingAs($actor)->withSession(identityProof())
         ->delete(route('admin.roles.destroy', $role))->assertSessionHasErrors('role');
     $auditor->removeRole($role);
     $this->delete(route('admin.roles.destroy', $role))->assertRedirect(route('admin.roles.index'));
@@ -100,10 +91,10 @@ test('an administrator manages custom roles and revocation applies to an existin
 test('role editors cannot grant capabilities they lack or modify their own role', function () {
     $role = Role::create(['name' => 'Delegated editor', 'guard_name' => 'web']);
     $role->syncPermissions([Capability::CreateRoles->value, Capability::UpdateRoles->value, Capability::ManageRolePermissions->value]);
-    $actor = enrolledIdentityUser($role);
+    $actor = demoIdentityUser($role);
     $view = Permission::findByName(Capability::ViewAudit->value, 'web');
 
-    $this->actingAs($actor)->withSession(identityProof($actor))
+    $this->actingAs($actor)->withSession(identityProof())
         ->post(route('admin.roles.store'), ['name' => 'Unapproved', 'permission_ids' => [$view->id]])->assertForbidden();
     $this->patch(route('admin.roles.update', $role), ['name' => 'New editor'])->assertForbidden();
 
@@ -111,7 +102,7 @@ test('role editors cannot grant capabilities they lack or modify their own role'
 });
 
 test('deactivation clears session records and remember tokens and supports audited reactivation', function () {
-    $actor = enrolledIdentityUser('Administrator');
+    $actor = demoIdentityUser('Administrator');
     $user = User::factory()->create()->assignRole('Warehouse Staff');
     $originalToken = $user->remember_token;
     // The test session driver is in memory. Insert a row from the production session schema.
@@ -119,7 +110,7 @@ test('deactivation clears session records and remember tokens and supports audit
 
     config(['session.driver' => 'database']);
 
-    $this->actingAs($actor)->withSession(identityProof($actor))
+    $this->actingAs($actor)->withSession(identityProof())
         ->patch(route('admin.users.status', $user), ['status' => 'inactive'])->assertSessionHasNoErrors();
 
     expect($user->refresh()->status)->toBe(AccountStatus::Inactive)
@@ -131,9 +122,9 @@ test('deactivation clears session records and remember tokens and supports audit
 
 test('administrators create pending accounts with a secure password link', function () {
     Notification::fake();
-    $actor = enrolledIdentityUser('Administrator');
+    $actor = demoIdentityUser('Administrator');
 
-    $this->actingAs($actor)->withSession(identityProof($actor))
+    $this->actingAs($actor)->withSession(identityProof())
         ->post(route('admin.users.store'), ['name' => 'New hire', 'email' => 'NewHire@example.com'])
         ->assertSessionHasNoErrors();
 

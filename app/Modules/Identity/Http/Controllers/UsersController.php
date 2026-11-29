@@ -57,6 +57,7 @@ class UsersController
         return Inertia::render('admin/user', [
             'account' => [
                 ...$user->only('id', 'name', 'email', 'status', 'email_verified_at'),
+                'demo_email' => array_key_exists($user->email, config('showcase.accounts')),
                 'roles' => $user->roles->map->only('id', 'name')->values(),
                 'permissions' => $user->getPermissionsViaRoles()->pluck('name')
                     ->filter(fn (string $name): bool => Capability::tryFrom($name) !== null)->unique()->values(),

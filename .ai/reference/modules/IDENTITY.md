@@ -12,11 +12,11 @@ Identity owns account status, staff approval, roles, and effective permissions. 
 
 ## Workflows and edge cases
 
-- Staff register and verify email, then wait in pending status. Approval assigns an eligible role in the same transaction. Administrators can also create pending accounts and send a secure setup link.
+- Visitors sign in with seeded demo accounts. Public signup is disabled. Account approval assigns an eligible role in the same transaction. Administrators can also create pending accounts and send a secure setup link.
 - List and filter users by name, email, status, or role. Provide effective permissions on the account detail and member lists on role detail. Keep passwords and credential material out of props and audit payloads.
 - Use protected administration rules for sensitive changes, including ones reachable through settings. Deactivation invalidates sessions and remember tokens. A protected update must preserve an eligible Super Admin.
 - Recheck current authority for every delegated mutation. Preserve ordinary role edits across deploys and keep audit of successful changes. Record denied or suspicious activity through security logs.
 
 ## Acceptance tests
 
-Cover verified and unverified signup, pending and inactive requests, approvals, role CRUD and assignment, signed-in revocation, and protected role and account changes. Simulate concurrent changes affecting the last Super Admin. Verify successful mutations have audit entries and rollbacks leave no committed audit or grant change.
+Cover blocked public signup, demo sign-in, pending and inactive requests, approvals, role CRUD and assignment, signed-in revocation, and protected role and account changes. Simulate concurrent changes affecting the last Super Admin. Verify successful mutations have audit entries and rollbacks leave no committed audit or grant change.

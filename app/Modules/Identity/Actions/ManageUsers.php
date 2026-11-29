@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Identity\AccountStatus;
-use App\Modules\Identity\AdminSession;
 use App\Modules\Identity\Capability;
 use App\Modules\Identity\Models\Role;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +21,10 @@ class ManageUsers
     {
         return $this->changes->run(function () use ($actor, $name, $email): User {
             $actor = $this->changes->authorize($actor, Capability::CreateUsers);
+            if (array_key_exists($email, config('showcase.accounts'))) {
+                throw ValidationException::withMessages(['email' => 'Demo addresses are reserved for the demo seeder.']);
+            }
+
             $user = User::query()->create(['name' => $name, 'email' => $email, 'password' => Str::random(64)]);
 
             $this->audit->handle(AuditEvent::UserCreated, $user->id, $actor->id);
@@ -49,9 +52,11 @@ class ManageUsers
             }
 
             if ($emailChanged) {
-                if ($actor->is($user)) {
-                    AdminSession::authorizeSensitiveChange($user, request());
+                $demoAccounts = config('showcase.accounts');
+                if (array_key_exists($user->email, $demoAccounts) || array_key_exists($email, $demoAccounts)) {
+                    throw ValidationException::withMessages(['email' => 'Demo sign-in addresses cannot be changed or reassigned.']);
                 }
+
                 $this->changes->protectLastSuperAdmin($user);
                 Password::deleteToken($user);
                 $user->email_verified_at = null;
@@ -64,9 +69,6 @@ class ManageUsers
                 'email_changed' => $emailChanged,
             ]);
 
-            if ($emailChanged && $user->status !== AccountStatus::Inactive) {
-                DB::afterCommit(fn () => $user->sendEmailVerificationNotification());
-            }
         });
     }
 
@@ -95,8 +97,8 @@ class ManageUsers
                 }
             }
 
-            if ($approve && ($user->status !== AccountStatus::Pending || ! $user->hasVerifiedEmail() || $roles->isEmpty())) {
-                throw ValidationException::withMessages(['account' => 'Approval requires a verified pending account and at least one role.']);
+            if ($approve && ($user->status !== AccountStatus::Pending || $roles->isEmpty())) {
+                throw ValidationException::withMessages(['account' => 'Approval requires a pending account and at least one role.']);
             }
 
             if ($user->hasRole(Role::SUPER_ADMIN, 'web') && ! $roles->contains('name', Role::SUPER_ADMIN)) {
@@ -128,9 +130,6 @@ class ManageUsers
             $this->authorizeTarget($actor, $user);
 
             if ($status === AccountStatus::Inactive && $user->status !== AccountStatus::Inactive) {
-                if ($closingOwnAccount) {
-                    AdminSession::authorizeSensitiveChange($user, request());
-                }
                 $this->changes->protectLastSuperAdmin($user);
                 $user->status = AccountStatus::Inactive;
                 $this->changes->revokeSessions($user);
@@ -140,8 +139,8 @@ class ManageUsers
                 return;
             }
 
-            if ($status !== AccountStatus::Active || $user->status !== AccountStatus::Inactive || ! $user->hasVerifiedEmail() || $user->roles->isEmpty()) {
-                throw ValidationException::withMessages(['account' => 'Only a verified inactive account with a role can be reactivated.']);
+            if ($status !== AccountStatus::Active || $user->status !== AccountStatus::Inactive || $user->roles->isEmpty()) {
+                throw ValidationException::withMessages(['account' => 'Only an inactive account with a role can be reactivated.']);
             }
 
             $user->forceFill(['status' => AccountStatus::Active])->save();

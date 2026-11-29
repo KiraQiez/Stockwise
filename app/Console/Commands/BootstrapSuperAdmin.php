@@ -14,9 +14,9 @@ use Illuminate\Validation\ValidationException;
 
 class BootstrapSuperAdmin extends Command
 {
-    protected $signature = 'stockwise:bootstrap-super-admin {email : Email of an existing verified account}';
+    protected $signature = 'stockwise:bootstrap-super-admin {email : Email of an existing demo account}';
 
-    protected $description = 'Activate the first verified StockWise Super Admin account';
+    protected $description = 'Activate the first StockWise Super Admin account';
 
     public function handle(IdentityChanges $changes, RecordAudit $audit): int
     {
@@ -30,9 +30,9 @@ class BootstrapSuperAdmin extends Command
                     throw ValidationException::withMessages(['account' => 'Seed the identity roles first. Bootstrap is only available before a Super Admin is assigned.']);
                 }
 
-                $user = User::query()->where('email', $email)->whereNotNull('email_verified_at')->lockForUpdate()->first();
-                if (! $user || $user->status === AccountStatus::Inactive) {
-                    throw ValidationException::withMessages(['account' => 'Choose an existing verified account that is not inactive.']);
+                $user = User::query()->where('email', $email)->lockForUpdate()->first();
+                if (! array_key_exists($email, config('showcase.accounts')) || ! $user || $user->status === AccountStatus::Inactive) {
+                    throw ValidationException::withMessages(['account' => 'Choose an existing demo account that is not inactive.']);
                 }
 
                 $previous = array_values($user->roles->map(fn ($role): int => (int) $role->getKey())->all());
@@ -49,7 +49,7 @@ class BootstrapSuperAdmin extends Command
             return self::FAILURE;
         }
 
-        $this->info('Super Admin activated. Sign in and confirm two-factor authentication in Security settings.');
+        $this->info('Super Admin activated. Sign in with that demo account.');
 
         return self::SUCCESS;
     }
