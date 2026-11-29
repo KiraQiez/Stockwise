@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Identity\AccountStatus;
+use App\Modules\Identity\Capability;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,6 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * @property int $id
@@ -34,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -48,6 +50,13 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'status' => AccountStatus::class,
         ];
+    }
+
+    public function hasCapability(Capability $capability): bool
+    {
+        return $this->status === AccountStatus::Active
+            && $this->hasVerifiedEmail()
+            && $this->getPermissionsViaRoles()->contains('name', $capability->value);
     }
 
     public function markEmailAsVerified(): bool
