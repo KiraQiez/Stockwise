@@ -1,9 +1,8 @@
 import { Form, Head } from '@inertiajs/react';
-import { CircleAlert } from 'lucide-react';
+import AlertError from '@/components/alert-error';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -84,13 +83,10 @@ export default function Register() {
                             Create account
                         </Button>
                         {errors.email && (
-                            <Alert variant="destructive">
-                                <CircleAlert />
-                                <AlertTitle>Feature disabled</AlertTitle>
-                                <AlertDescription>
-                                    {errors.email}
-                                </AlertDescription>
-                            </Alert>
+                            <AlertError
+                                title="Feature disabled"
+                                errors={[errors.email]}
+                            />
                         )}
                     </div>
                 )}
