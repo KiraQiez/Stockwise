@@ -17,6 +17,7 @@ type Item = {
     product_id: number;
     sku: string;
     name: string;
+    uom: string;
     quantity: string;
     received: string;
     returned: string;
@@ -62,6 +63,30 @@ export default function TransferDetail({
                 <dl className="grid gap-4 border-b p-4 sm:grid-cols-3">
                     <div>
                         <dt className="text-sm text-muted-foreground">
+                            Entered by
+                        </dt>
+                        <dd className="font-medium">{transfer.entered_by}</dd>
+                    </div>
+                    <div>
+                        <dt className="text-sm text-muted-foreground">Date</dt>
+                        <dd className="font-medium">
+                            <time dateTime={transfer.transfer_date}>
+                                {transfer.transfer_date}
+                            </time>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="text-sm text-muted-foreground">
+                            Reason
+                        </dt>
+                        <dd className="font-medium wrap-anywhere">
+                            {transfer.reason ?? '—'}
+                        </dd>
+                    </div>
+                </dl>
+                <dl className="grid gap-4 border-b p-4 sm:grid-cols-3">
+                    <div>
+                        <dt className="text-sm text-muted-foreground">
                             Source
                         </dt>
                         <dd className="font-medium">
@@ -90,6 +115,7 @@ export default function TransferDetail({
                     headings={[
                         'Product',
                         'Quantity',
+                        'UOM',
                         'Received',
                         'Returned',
                         'Lost',
@@ -102,6 +128,7 @@ export default function TransferDetail({
                                 {item.sku} · {item.name}
                             </td>
                             <td>{quantity(item.quantity)}</td>
+                            <td>{item.uom}</td>
                             <td>{quantity(item.received)}</td>
                             <td>{quantity(item.returned)}</td>
                             <td>{quantity(item.lost)}</td>
@@ -166,7 +193,7 @@ export default function TransferDetail({
                                 placeholder="Select a product"
                                 options={pending.map((item) => ({
                                     value: String(item.product_id),
-                                    label: `${item.sku} · ${quantity(item.outstanding)} outstanding`,
+                                    label: `${item.sku} · ${quantity(item.outstanding)} ${item.uom} outstanding`,
                                 }))}
                             />
                         </div>

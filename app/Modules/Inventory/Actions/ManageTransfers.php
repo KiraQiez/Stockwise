@@ -14,7 +14,7 @@ final class ManageTransfers
     public function __construct(private StockPosting $posting) {}
 
     /** @param list<array{product_id: int, quantity: string}> $lines */
-    public function draft(User $actor, string $key, int $source, int $destination, array $lines): int
+    public function draft(User $actor, string $key, int $source, int $destination, array $lines, ?string $reason = null, ?string $effectiveDate = null): int
     {
         if ($source === $destination || $lines === []) {
             throw ValidationException::withMessages(['destination' => 'Choose different locations and add at least one product.']);
@@ -30,7 +30,7 @@ final class ManageTransfers
         }
         ksort($items);
 
-        $operation = $this->posting->run($actor, [Capability::TransferStock], $key, 'transfer_draft', 'transfer', null, null, compact('source', 'destination', 'items'), function (int $operation) use ($source, $destination, $items): array {
+        $operation = $this->posting->run($actor, [Capability::TransferStock], $key, 'transfer_draft', 'transfer', null, $reason, compact('source', 'destination', 'items'), function (int $operation) use ($source, $destination, $items): array {
             [$catalog, $storage] = $this->posting->lockMasters(array_keys($items), [$source, $destination]);
             $this->posting->requirePhysical($storage->get($source));
             $this->posting->requirePhysical($storage->get($destination));
@@ -47,7 +47,7 @@ final class ManageTransfers
             DB::table('stock_operations')->where('id', $operation)->update(['origin_id' => $transfer]);
 
             return [];
-        });
+        }, effectiveDate: $effectiveDate);
 
         return DB::table('stock_operations')->where('id', $operation)->value('origin_id');
     }

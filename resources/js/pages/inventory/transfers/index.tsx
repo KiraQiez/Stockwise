@@ -7,6 +7,9 @@ import { create, show } from '@/routes/inventory/transfers';
 
 export type Transfer = {
     id: number;
+    entered_by: string;
+    transfer_date: string;
+    reason: string | null;
     source_warehouse: string;
     source_code: string;
     destination_warehouse: string;
@@ -34,7 +37,13 @@ export default function Transfers({
         >
             <div className="overflow-hidden rounded-lg border bg-card">
                 <InventoryTable
-                    headings={['Transfer', 'Source', 'Destination', 'Status']}
+                    headings={[
+                        'Transfer',
+                        'Date',
+                        'Source',
+                        'Destination',
+                        'Status',
+                    ]}
                     empty={
                         !transfers.data.length
                             ? 'No transfers recorded.'
@@ -50,6 +59,11 @@ export default function Transfers({
                                 >
                                     #{row.id}
                                 </Link>
+                            </td>
+                            <td className="whitespace-nowrap">
+                                <time dateTime={row.transfer_date}>
+                                    {row.transfer_date}
+                                </time>
                             </td>
                             <td className="whitespace-nowrap">
                                 {row.source_warehouse} / {row.source_code}

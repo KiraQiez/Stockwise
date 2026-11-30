@@ -12,7 +12,7 @@ final class InventoryOptions
     public function posting(): array
     {
         return [
-            'products' => Product::query()->whereNull('archived_at')->orderBy('sku')->get(['id', 'sku', 'name']),
+            'products' => Product::query()->with('unit:id,code')->whereNull('archived_at')->orderBy('sku')->get(['id', 'sku', 'name', 'unit_of_measure_id']),
             'locations' => StorageLocation::query()->forPhysicalWork()->with('warehouse:id,code')->orderBy('warehouse_id')->orderBy('code')
                 ->get(['id', 'warehouse_id', 'code', 'name']),
         ];

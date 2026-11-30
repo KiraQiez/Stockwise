@@ -225,3 +225,47 @@ test('stock dates default to the business day and historical dates filter the mo
     $this->getJson(route('inventory.history', ['from' => '2026-12-01', 'through' => '2026-11-29']))
         ->assertUnprocessable()->assertJsonValidationErrors('through');
 });
+
+test('transfer drafts record the signed-in requester, business date, reason and base units', function () {
+    [$actor, $product, $source, $destination] = stockFixture();
+    $secondProduct = Product::factory()->create();
+    $input = [
+        'operation_key' => stockKey(),
+        'source' => $source->id,
+        'destination' => $destination->id,
+        'effective_date' => now(config()->string('app.business_timezone'))->subDay()->toDateString(),
+        'reason' => 'Restock the south warehouse',
+        'full_name' => 'Spoofed requester',
+        'items' => [
+            ['product_id' => $product->id, 'quantity' => '3'],
+            ['product_id' => $secondProduct->id, 'quantity' => '4'],
+        ],
+    ];
+
+    $this->actingAs($actor)->get(route('inventory.transfers.create'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('auth.user.name', $actor->name)
+            ->where('products', fn ($products): bool => $products->contains(fn ($row): bool => $row['id'] === $product->id && $row['unit']['code'] === $product->unit->code)));
+
+    $this->post(route('inventory.transfers.store'), [...$input, 'reason' => ''])->assertSessionHasErrors('reason');
+    $this->post(route('inventory.transfers.store'), [...$input, 'items' => [$input['items'][0], $input['items'][0]]])->assertSessionHasErrors('items.1.product_id');
+    $this->post(route('inventory.transfers.store'), $input)->assertSessionHasNoErrors();
+    $transfer = DB::table('stock_transfers')->sole();
+    $this->post(route('inventory.transfers.store'), $input)->assertRedirect(route('inventory.transfers.show', $transfer->id));
+    $this->post(route('inventory.transfers.store'), [...$input, 'reason' => 'Changed details'])->assertConflict();
+
+    $this->assertDatabaseHas('stock_operations', [
+        'kind' => 'transfer_draft', 'origin_id' => $transfer->id,
+        'actor_id' => $actor->id, 'effective_date' => $input['effective_date'], 'reason' => $input['reason'],
+    ]);
+    $this->assertDatabaseCount('stock_transfer_items', 2);
+    $this->assertDatabaseCount('stock_movements', 0);
+
+    $this->get(route('inventory.transfers.show', $transfer->id))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('transfer.entered_by', $actor->name)
+            ->where('transfer.transfer_date', $input['effective_date'])
+            ->where('transfer.reason', $input['reason'])
+            ->has('items', 2)
+            ->where('items', fn ($items): bool => $items->contains(fn ($item): bool => $item['sku'] === $product->sku && $item['uom'] === $product->unit->code)));
+});
