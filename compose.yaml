@@ -1,0 +1,96 @@
+name: stockwise
+
+x-app-build: &app-build
+    image: stockwise-local
+    build: .
+    init: true
+
+x-app-environment: &app-environment
+    APP_ENV: local
+    APP_URL: 'http://localhost:${STOCKWISE_PORT:-8080}'
+    DB_HOST: db
+    DB_DATABASE: stockwise
+    DB_USERNAME: stockwise
+    DB_PASSWORD: stockwise_local
+    DB_URL: ''
+
+services:
+    app:
+        <<: *app-build
+        depends_on:
+            db:
+                condition: service_healthy
+        environment: *app-environment
+        ports:
+            - '127.0.0.1:${STOCKWISE_PORT:-8080}:8000'
+        volumes:
+            - app-storage:/app/storage
+        healthcheck:
+            test:
+                - CMD
+                - php
+                - -r
+                - "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"
+            interval: 3s
+            timeout: 3s
+            retries: 10
+            start_period: 20s
+
+    worker:
+        image: stockwise-local
+        pull_policy: never
+        init: true
+        depends_on:
+            app:
+                condition: service_healthy
+        environment: *app-environment
+        command: ['php', 'artisan', 'queue:work', '--tries=1']
+        volumes:
+            - app-storage:/app/storage
+
+    db:
+        image: postgres:18
+        environment:
+            POSTGRES_DB: stockwise
+            POSTGRES_USER: stockwise
+            POSTGRES_PASSWORD: stockwise_local
+        volumes:
+            - postgres-data:/var/lib/postgresql
+        healthcheck: &postgres-healthcheck
+            test:
+                [
+                    CMD-SHELL,
+                    'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
+                ]
+            interval: 2s
+            timeout: 3s
+            retries: 15
+
+    test:
+        <<: *app-build
+        profiles: [test]
+        depends_on:
+            test-db:
+                condition: service_healthy
+        # Tests require a loopback PostgreSQL connection.
+        network_mode: service:test-db
+        environment:
+            APP_ENV: testing
+            DB_PASSWORD: stockwise_test
+            DB_URL: ''
+        command: ['vendor/bin/pest', '--compact']
+
+    test-db:
+        image: postgres:18
+        profiles: [test]
+        environment:
+            POSTGRES_DB: stockwise_test
+            POSTGRES_USER: stockwise_test
+            POSTGRES_PASSWORD: stockwise_test
+        tmpfs:
+            - /var/lib/postgresql
+        healthcheck: *postgres-healthcheck
+
+volumes:
+    app-storage:
+    postgres-data:
