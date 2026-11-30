@@ -65,7 +65,7 @@ Each demo account starts with the password `password`. Visiting `/` redirects gu
 
 ## Demo catalog, warehouses, and inventory
 
-The demo workspace includes products, categories, units, warehouses, storage locations, balances, stock movements, reservations, transfers, and low-stock thresholds. Rerunning the seeder preserves existing records and avoids posting demo stock twice. To seed only the catalog and warehouses, run `just artisan db:seed --class=DemoMasterDataSeeder --no-interaction`.
+The sample workspace includes 32 products, four Malaysian warehouses, 12 physical locations, and dated stock movements, reservations, transfers, and low-stock thresholds. Seeding upgrades unchanged legacy fixture labels in place. Existing edits and posted stock are preserved on rerun. To seed only the catalog and warehouses, run `just artisan db:seed --class=DemoMasterDataSeeder --no-interaction`.
 
 ## Product image storage
 

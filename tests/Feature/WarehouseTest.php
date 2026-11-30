@@ -98,15 +98,15 @@ test('warehouse creation and its first audit event roll back if auditing transit
 
 test('optional demo master data seeding preserves edits and does not duplicate records', function () {
     $this->seed(DemoMasterDataSeeder::class);
-    $warehouse = Warehouse::query()->where('code', 'DEMO-WH')->firstOrFail();
+    $warehouse = Warehouse::query()->where('code', 'KUL-01')->firstOrFail();
     $warehouse->update(['name' => 'Local demo warehouse']);
 
     $this->seed(DemoMasterDataSeeder::class);
 
     expect($warehouse->fresh()->name)->toBe('Local demo warehouse')
-        ->and($warehouse->locations()->count())->toBe(3)
+        ->and($warehouse->locations()->count())->toBe(4)
         ->and($warehouse->locations()->where('is_transit', true)->count())->toBe(1);
-    $this->assertDatabaseCount('products', 5);
+    $this->assertDatabaseCount('products', 32);
 });
 
 test('warehouse manager assignments are optional and new assignments require active warehouse management access', function () {
