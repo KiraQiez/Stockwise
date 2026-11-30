@@ -11,19 +11,23 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\UnitOfMeasure;
 use App\Modules\Identity\Capability;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class ManageCatalog
 {
-    public function __construct(private RecordAudit $audit, private MasterDataUsage $usage) {}
+    public function __construct(private RecordAudit $audit, private MasterDataUsage $usage, private ProductImages $images) {}
 
     /** @param array<string, mixed> $attributes */
-    public function saveProduct(User $actor, ?Product $product, array $attributes): Product
+    public function saveProduct(User $actor, ?Product $product, array $attributes, ?UploadedFile $image = null): Product
     {
+        $uploaded = null;
+
         try {
-            return DB::transaction(function () use ($actor, $product, $attributes): Product {
+            return DB::transaction(function () use ($actor, $product, $attributes, $image, &$uploaded): Product {
                 Gate::forUser($actor)->authorize(($product ? Capability::UpdateProducts : Capability::CreateProducts)->value);
                 $record = $product ? Product::query()->lockForUpdate()->findOrFail($product->id) : new Product;
                 if (! $record->isActive()) {
@@ -36,13 +40,34 @@ final class ManageCatalog
                     throw ValidationException::withMessages(['sku' => 'The SKU and base unit are fixed once the product has operational history.']);
                 }
 
+                if ($image) {
+                    $previousDisk = $record->image_disk;
+                    $previousPath = $record->image_path;
+                    $uploaded = $this->images->store($image);
+                    $record->forceFill(['image_disk' => $uploaded['disk'], 'image_path' => $uploaded['path']]);
+
+                    if ($previousDisk && $previousPath) {
+                        DB::afterCommit(fn () => $this->images->discard($previousDisk, $previousPath));
+                    }
+                }
+
                 $record->save();
-                $this->audit->handle($product ? AuditEvent::ProductUpdated : AuditEvent::ProductCreated, $record->id, $actor->id);
+                $this->audit->handle($product ? AuditEvent::ProductUpdated : AuditEvent::ProductCreated, $record->id, $actor->id, [
+                    'image_changed' => $image !== null,
+                ]);
 
                 return $record;
             });
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['sku' => 'This SKU already exists.']);
+        } catch (Throwable $exception) {
+            if ($uploaded !== null) {
+                $this->images->discard($uploaded['disk'], $uploaded['path']);
+            }
+
+            if ($exception instanceof UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['sku' => 'This SKU already exists.']);
+            }
+
+            throw $exception;
         }
     }
 

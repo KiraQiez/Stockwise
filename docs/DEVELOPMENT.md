@@ -67,6 +67,10 @@ Each demo account starts with the password `password`. Visiting `/` redirects gu
 
 Run `just artisan db:seed --class=DemoMasterDataSeeder --no-interaction` to add a demonstration product, category, unit, warehouse, and storage bin. The seeder also creates the demo warehouse’s transit location and preserves existing records when rerun.
 
+## Product image storage
+
+Product images use the private local disk by default. To use a private S3 bucket, set `PRODUCT_IMAGE_DISK=s3`, `AWS_BUCKET`, and `AWS_DEFAULT_REGION` in the environment. Use the workload’s AWS credentials or set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` locally. Docker Compose reads these from the project environment when you run `just up`. For S3-compatible development services, set `AWS_ENDPOINT` and enable `AWS_USE_PATH_STYLE_ENDPOINT` if required by the service. StockWise reads, writes, and deletes objects under the `products/` prefix and serves images through the authenticated Catalog route.
+
 ## Troubleshooting
 
 | Symptom                               | Check                                                                                                                                                                                |

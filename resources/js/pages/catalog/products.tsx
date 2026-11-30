@@ -9,7 +9,7 @@ import {
 } from '@/features/identity/admin-controls';
 import type { Page, Sorting } from '@/features/identity/admin-controls';
 import { RecordStatus } from '@/features/master-data/record-controls';
-import { create, index, show } from '@/routes/catalog/products';
+import { create, image, index, show } from '@/routes/catalog/products';
 import { index as references } from '@/routes/catalog/references';
 
 type Product = {
@@ -17,6 +17,7 @@ type Product = {
     sku: string;
     name: string;
     archived_at: string | null;
+    imageVersion: string | null;
     category: { name: string };
     unit: { code: string };
 };
@@ -127,7 +128,21 @@ export default function Products({
                                                 {product.sku}
                                             </Link>
                                         </td>
-                                        <td className="p-3">{product.name}</td>
+                                        <td className="p-3">
+                                            <div className="flex items-center gap-2">
+                                                {product.imageVersion && (
+                                                    <img
+                                                        src={image.url(
+                                                            product.id,
+                                                        )}
+                                                        alt=""
+                                                        loading="lazy"
+                                                        className="size-9 shrink-0 rounded-md border bg-muted/25 object-contain"
+                                                    />
+                                                )}
+                                                {product.name}
+                                            </div>
+                                        </td>
                                         <td className="p-3">
                                             <RecordStatus
                                                 archived={Boolean(

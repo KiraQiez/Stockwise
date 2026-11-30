@@ -9,6 +9,7 @@ Route::middleware(['auth', 'account.active'])->prefix('catalog')->name('catalog.
     Route::get('products/create', [ProductsController::class, 'create'])->name('products.create');
     Route::post('products', [ProductsController::class, 'store'])->name('products.store');
     Route::get('products/{product}', [ProductsController::class, 'show'])->name('products.show');
+    Route::get('products/{product}/image', [ProductsController::class, 'image'])->name('products.image');
     Route::patch('products/{product}', [ProductsController::class, 'update'])->name('products.update');
     Route::patch('products/{product}/archive', [ProductsController::class, 'archive'])->name('products.archive');
     Route::get('references', [CatalogReferencesController::class, 'index'])->name('references.index');

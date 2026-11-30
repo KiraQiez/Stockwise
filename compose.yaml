@@ -13,6 +13,13 @@ x-app-environment: &app-environment
     DB_USERNAME: stockwise
     DB_PASSWORD: stockwise_local
     DB_URL: ''
+    PRODUCT_IMAGE_DISK: '${PRODUCT_IMAGE_DISK:-local}'
+    AWS_ACCESS_KEY_ID: '${AWS_ACCESS_KEY_ID:-}'
+    AWS_SECRET_ACCESS_KEY: '${AWS_SECRET_ACCESS_KEY:-}'
+    AWS_DEFAULT_REGION: '${AWS_DEFAULT_REGION:-us-east-1}'
+    AWS_BUCKET: '${AWS_BUCKET:-}'
+    AWS_ENDPOINT: '${AWS_ENDPOINT:-}'
+    AWS_USE_PATH_STYLE_ENDPOINT: '${AWS_USE_PATH_STYLE_ENDPOINT:-false}'
 
 services:
     app:

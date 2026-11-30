@@ -14,6 +14,7 @@ Catalog owns the product reference data used by inventory and orders. It manages
 
 - Canonicalize SKU input consistently and reject duplicates, including archived SKUs. Search by name and SKU and filter by category and status.
 - Validate decimal values and the product's base unit precision. Once a product has stock or transaction history, preserve its SKU identity and base unit. Correct an incompatible unit setup through a new SKU and audited inventory actions.
+- Products can have one optional JPG, PNG, or WebP image. The Catalog permission protects image requests. Images are stored privately on the configured product image disk.
 - Preserve a product's historical references after archive. Require clearance of live stock and open work first. Reference cost changes affect current valuation estimates. Preserve unit amounts captured on existing documents.
 
 ## Acceptance tests

@@ -5,6 +5,7 @@ namespace App\Modules\Catalog\Http\Controllers;
 use App\Concerns\ResolvesPerPage;
 use App\Http\TableQuery;
 use App\Modules\Catalog\Actions\ManageCatalog;
+use App\Modules\Catalog\Actions\ProductImages;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\UnitOfMeasure;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProductsController
 {
@@ -38,7 +40,8 @@ class ProductsController
                 ->when(($filters['status'] ?? null) === 'active', fn ($query) => $query->whereNull('archived_at'))
                 ->when(($filters['status'] ?? null) === 'archived', fn ($query) => $query->whereNotNull('archived_at'))
                 ->orderBy($table->sort, $table->direction)->orderBy('id')
-                ->paginate($this->perPage($request))->withQueryString(),
+                ->paginate($this->perPage($request))->withQueryString()
+                ->through(fn (Product $product): array => [...$product->toArray(), 'imageVersion' => $product->imageVersion()]),
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'filters' => $filters,
             'sorting' => $table->sorting(),
@@ -64,7 +67,7 @@ class ProductsController
     public function store(Request $request, ManageCatalog $catalog): RedirectResponse
     {
         Gate::authorize(Capability::CreateProducts->value);
-        $product = $catalog->saveProduct($request->user(), null, $this->validatedProduct($request));
+        $product = $catalog->saveProduct($request->user(), null, $this->validatedProduct($request), $request->file('image'));
 
         return to_route('catalog.products.show', $product);
     }
@@ -72,9 +75,16 @@ class ProductsController
     public function update(Request $request, Product $product, ManageCatalog $catalog): RedirectResponse
     {
         Gate::authorize(Capability::UpdateProducts->value);
-        $catalog->saveProduct($request->user(), $product, $this->validatedProduct($request, $product));
+        $catalog->saveProduct($request->user(), $product, $this->validatedProduct($request, $product), $request->file('image'));
 
         return back();
+    }
+
+    public function image(Product $product, ProductImages $images): StreamedResponse
+    {
+        Gate::authorize(Capability::ViewProducts->value);
+
+        return $images->response($product);
     }
 
     public function archive(Request $request, Product $product, ManageCatalog $catalog): RedirectResponse
@@ -87,7 +97,7 @@ class ProductsController
     private function form(Request $request, ?Product $product = null): Response
     {
         return Inertia::render('catalog/product', [
-            'product' => $product,
+            'product' => $product ? [...$product->toArray(), 'imageVersion' => $product->imageVersion()] : null,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'units' => UnitOfMeasure::query()->orderBy('code')->get(['id', 'code', 'name', 'precision']),
             'canSave' => $product
@@ -108,6 +118,8 @@ class ProductsController
         if ($product) {
             $sku->ignore($product->id);
         }
+
+        $request->validate(['image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096']]);
 
         return $request->validate([
             'sku' => ['required', 'string', 'max:64', 'regex:/^[A-Z0-9][A-Z0-9._-]*$/D', $sku],

@@ -1,4 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { Warehouse as WarehouseIcon } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Errors,
@@ -93,6 +95,11 @@ export default function WarehouseEditor({
 }) {
     const title = warehouse ? warehouse.name : 'Create warehouse';
     const manager = warehouse?.manager;
+    const [name, setName] = useState(warehouse?.name ?? '');
+    const [code, setCode] = useState(warehouse?.code ?? '');
+    const [managerId, setManagerId] = useState(
+        manager ? String(manager.id) : 'unassigned',
+    );
     const managerOptions = [
         { value: 'unassigned', label: 'Unassigned' },
         ...managers.map((option) => ({
@@ -146,6 +153,9 @@ export default function WarehouseEditor({
                                         label="Warehouse code"
                                         name="code"
                                         defaultValue={warehouse?.code}
+                                        onChange={(event) =>
+                                            setCode(event.target.value)
+                                        }
                                         maxLength={64}
                                         required
                                         readOnly={!canManage}
@@ -154,32 +164,86 @@ export default function WarehouseEditor({
                                         label="Warehouse name"
                                         name="name"
                                         defaultValue={warehouse?.name}
+                                        onChange={(event) =>
+                                            setName(event.target.value)
+                                        }
                                         maxLength={255}
                                         required
                                         readOnly={!canManage}
                                     />
                                 </div>
+                                <div className="space-y-4 border-t pt-5">
+                                    <h2 className="font-semibold">
+                                        Management
+                                    </h2>
+                                    {canManage ? (
+                                        <FilterSelect
+                                            name="manager_id"
+                                            label="Manager"
+                                            defaultValue={
+                                                manager
+                                                    ? String(manager.id)
+                                                    : 'unassigned'
+                                            }
+                                            options={managerOptions}
+                                            onValueChange={setManagerId}
+                                        />
+                                    ) : (
+                                        <Field
+                                            label="Manager"
+                                            readOnly
+                                            value={
+                                                manager?.name ?? 'Unassigned'
+                                            }
+                                        />
+                                    )}
+                                </div>
                             </section>
-                            <section className="min-w-0 space-y-5 bg-muted/25 p-4 sm:p-6">
-                                <h2 className="font-semibold">Management</h2>
-                                {canManage ? (
-                                    <FilterSelect
-                                        name="manager_id"
-                                        label="Manager"
-                                        defaultValue={
-                                            manager
-                                                ? String(manager.id)
-                                                : 'unassigned'
-                                        }
-                                        options={managerOptions}
-                                    />
-                                ) : (
-                                    <Field
-                                        label="Manager"
-                                        readOnly
-                                        value={manager?.name ?? 'Unassigned'}
-                                    />
-                                )}
+                            <section
+                                className="min-w-0 space-y-4 bg-muted/25 p-4 sm:p-6"
+                                aria-labelledby="warehouse-preview-heading"
+                            >
+                                <h2
+                                    id="warehouse-preview-heading"
+                                    className="font-semibold"
+                                >
+                                    Warehouse preview
+                                </h2>
+                                <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+                                    <div className="flex items-center gap-3 bg-linear-to-br from-violet-100 to-amber-50 p-4 dark:from-violet-950/40 dark:to-amber-950/25">
+                                        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-card text-violet-700 dark:text-violet-300">
+                                            <WarehouseIcon
+                                                aria-hidden="true"
+                                                className="size-6"
+                                            />
+                                        </div>
+                                        <div className="min-w-0 wrap-anywhere">
+                                            <p className="text-xs font-medium text-muted-foreground">
+                                                {code.trim().toUpperCase() ||
+                                                    'Warehouse code'}
+                                            </p>
+                                            <p className="text-lg leading-tight font-semibold">
+                                                {name.trim() ||
+                                                    'Warehouse name'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <dl className="border-t p-4 text-sm wrap-anywhere">
+                                        <dt className="text-muted-foreground">
+                                            Manager
+                                        </dt>
+                                        <dd className="mt-1 font-medium">
+                                            {canManage
+                                                ? (managerOptions.find(
+                                                      (option) =>
+                                                          option.value ===
+                                                          managerId,
+                                                  )?.label ?? 'Unassigned')
+                                                : (manager?.name ??
+                                                  'Unassigned')}
+                                        </dd>
+                                    </dl>
+                                </div>
                             </section>
                         </div>
                         {Object.keys(errors).length > 0 && (

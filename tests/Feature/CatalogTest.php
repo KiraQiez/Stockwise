@@ -2,10 +2,13 @@
 
 use App\Contracts\MasterDataUsage;
 use App\Models\User;
+use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\UnitOfMeasure;
 use Database\Seeders\IdentityPermissionsSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -66,4 +69,62 @@ test('catalog rejects identity changes and archival when operational dependencie
     expect($product->fresh()->unit_of_measure_id)->toBe($product->unit_of_measure_id)
         ->and($product->fresh()->isActive())->toBeTrue();
     $this->assertDatabaseMissing('audit_records', ['action' => 'product.archived', 'subject_id' => $product->id]);
+});
+
+test('catalog products can store and replace a private image on the configured disk', function () {
+    config(['filesystems.product_images' => 's3']);
+    Storage::fake('s3');
+    $administrator = User::factory()->create()->assignRole('Administrator');
+    $category = Category::factory()->create();
+    $unit = UnitOfMeasure::factory()->create();
+    $productInput = ['sku' => 'IMAGE-1', 'name' => 'Carton', 'category_id' => $category->id, 'unit_of_measure_id' => $unit->id];
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDPsAAAAASUVORK5CYII=', true);
+
+    $this->actingAs($administrator)->post(route('catalog.products.store'), [
+        ...$productInput, 'image' => UploadedFile::fake()->createWithContent('carton.png', $png),
+    ])->assertSessionHasNoErrors();
+
+    $product = Product::query()->where('sku', 'IMAGE-1')->firstOrFail();
+    $originalPath = $product->image_path;
+    expect($product->image_disk)->toBe('s3');
+    Storage::disk('s3')->assertExists($originalPath);
+    $this->get(route('catalog.products.show', $product))->assertInertia(fn (Assert $page) => $page
+        ->where('product.imageVersion', $product->imageVersion())->missing('product.image_path')->missing('product.image_disk'));
+    $this->get(route('catalog.products.image', $product))->assertOk()->assertHeader('Content-Type', 'image/png');
+
+    $this->post(route('catalog.products.update', $product), [
+        ...$productInput, '_method' => 'PATCH',
+        'image' => UploadedFile::fake()->createWithContent('replacement.png', $png),
+    ])->assertSessionHasNoErrors();
+    $replacement = $product->fresh()->image_path;
+    expect($replacement)->not->toBe($originalPath);
+    Storage::disk('s3')->assertExists($replacement);
+    Storage::disk('s3')->assertMissing($originalPath);
+    $this->assertDatabaseHas('audit_records', ['action' => 'product.updated', 'subject_id' => $product->id]);
+
+    $this->actingAs(User::factory()->create()->assignRole('Analyst'))
+        ->get(route('catalog.products.image', $product))->assertForbidden();
+});
+
+test('invalid product images are rejected and failed saves clean up uploaded objects', function () {
+    Storage::fake('local');
+    $product = Product::factory()->create();
+    $input = ['sku' => $product->sku, 'name' => $product->name, 'category_id' => $product->category_id, 'unit_of_measure_id' => $product->unit_of_measure_id];
+    $this->actingAs(User::factory()->create()->assignRole('Administrator'));
+
+    $this->post(route('catalog.products.store'), [
+        ...$input, 'sku' => 'BAD-IMAGE',
+        'image' => UploadedFile::fake()->createWithContent('bad.png', 'not an image'),
+    ])->assertSessionHasErrors('image');
+
+    $this->mock(RecordAudit::class, function ($audit): void {
+        $audit->shouldReceive('handle')->once()->andThrow(new RuntimeException('Audit unavailable.'));
+    });
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDPsAAAAASUVORK5CYII=', true);
+    $this->post(route('catalog.products.update', $product), [
+        ...$input, '_method' => 'PATCH', 'image' => UploadedFile::fake()->createWithContent('carton.png', $png),
+    ])->assertServerError();
+
+    expect($product->fresh()->image_path)->toBeNull()
+        ->and(Storage::disk('local')->allFiles('products'))->toBeEmpty();
 });

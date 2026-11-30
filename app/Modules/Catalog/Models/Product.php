@@ -14,9 +14,16 @@ class Product extends Model
 
     protected $fillable = ['sku', 'name', 'description', 'category_id', 'unit_of_measure_id', 'reference_cost', 'price'];
 
+    protected $hidden = ['image_disk', 'image_path'];
+
     protected function casts(): array
     {
         return ['archived_at' => 'immutable_datetime', 'reference_cost' => 'decimal:4', 'price' => 'decimal:4'];
+    }
+
+    public function imageVersion(): ?string
+    {
+        return $this->image_path === null ? null : hash('sha256', $this->image_path);
     }
 
     public function isActive(): bool
