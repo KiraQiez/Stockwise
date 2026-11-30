@@ -21,10 +21,29 @@ enum AuditEvent: string
     case RoleUpdated = 'role.updated';
     case RoleDeleted = 'role.deleted';
 
+    case ProductCreated = 'product.created';
+    case ProductUpdated = 'product.updated';
+    case ProductArchived = 'product.archived';
+    case CategoryCreated = 'category.created';
+    case CategoryUpdated = 'category.updated';
+    case UnitOfMeasureCreated = 'unit_of_measure.created';
+    case UnitOfMeasureUpdated = 'unit_of_measure.updated';
+    case WarehouseCreated = 'warehouse.created';
+    case WarehouseUpdated = 'warehouse.updated';
+    case WarehouseArchived = 'warehouse.archived';
+    case StorageLocationCreated = 'storage_location.created';
+    case StorageLocationUpdated = 'storage_location.updated';
+    case StorageLocationArchived = 'storage_location.archived';
+
     public function subjectType(): string
     {
         return match ($this) {
             self::RoleCreated, self::RoleUpdated, self::RoleDeleted => 'role',
+            self::ProductCreated, self::ProductUpdated, self::ProductArchived => 'product',
+            self::CategoryCreated, self::CategoryUpdated => 'category',
+            self::UnitOfMeasureCreated, self::UnitOfMeasureUpdated => 'unit_of_measure',
+            self::WarehouseCreated, self::WarehouseUpdated, self::WarehouseArchived => 'warehouse',
+            self::StorageLocationCreated, self::StorageLocationUpdated, self::StorageLocationArchived => 'storage_location',
             default => 'user',
         };
     }

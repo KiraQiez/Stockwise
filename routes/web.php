@@ -20,3 +20,4 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
 require __DIR__.'/settings.php';
 require __DIR__.'/administration.php';
+require __DIR__.'/catalog.php';
