@@ -55,6 +55,11 @@ return new class extends Migration
             $table->unique(['warehouse_id', 'code']);
         });
 
+        DB::statement("ALTER TABLE units_of_measure ADD CHECK (code ~ '^[A-Z0-9][A-Z0-9._-]*$')");
+        DB::statement("ALTER TABLE products ADD CHECK (sku ~ '^[A-Z0-9][A-Z0-9._-]*$')");
+        DB::statement("ALTER TABLE warehouses ADD CHECK (code ~ '^[A-Z0-9][A-Z0-9._-]*$')");
+        DB::statement("ALTER TABLE storage_locations ADD CHECK (code ~ '^[A-Z0-9][A-Z0-9._-]*$')");
+        DB::statement("ALTER TABLE storage_locations ADD CHECK (is_transit = (code = 'TRANSIT') AND (NOT is_transit OR archived_at IS NULL))");
         DB::statement('ALTER TABLE units_of_measure ADD CHECK (precision BETWEEN 0 AND 6)');
         DB::statement('ALTER TABLE products ADD CHECK (reference_cost >= 0 AND price >= 0)');
         DB::statement('CREATE UNIQUE INDEX storage_locations_one_transit_per_warehouse ON storage_locations (warehouse_id) WHERE is_transit');

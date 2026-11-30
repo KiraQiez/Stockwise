@@ -6,6 +6,7 @@ use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Warehouse\Models\StorageLocation;
 use App\Modules\Warehouse\Models\Warehouse;
+use Database\Seeders\DemoMasterDataSeeder;
 use Database\Seeders\IdentityPermissionsSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -91,4 +92,17 @@ test('warehouse creation and its first audit event roll back if auditing transit
     $this->assertDatabaseMissing('warehouses', ['code' => 'ROLLBACK']);
     $this->assertDatabaseMissing('audit_records', ['action' => 'warehouse.created', 'actor_id' => $manager->id]);
     $this->assertDatabaseCount('storage_locations', 0);
+});
+
+test('optional demo master data seeding preserves edits and does not duplicate records', function () {
+    $this->seed(DemoMasterDataSeeder::class);
+    $warehouse = Warehouse::query()->where('code', 'DEMO-WH')->firstOrFail();
+    $warehouse->update(['name' => 'Local demo warehouse']);
+
+    $this->seed(DemoMasterDataSeeder::class);
+
+    expect($warehouse->fresh()->name)->toBe('Local demo warehouse')
+        ->and($warehouse->locations()->count())->toBe(2)
+        ->and($warehouse->locations()->where('is_transit', true)->count())->toBe(1);
+    $this->assertDatabaseCount('products', 1);
 });

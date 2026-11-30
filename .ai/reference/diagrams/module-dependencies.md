@@ -24,6 +24,6 @@ flowchart LR
 
 Publisher relationships are independent of subscriber dependencies. For example, Inventory publishes `StockChanged`, and a registered consumer can subscribe without introducing an Inventory import of the subscriber.
 
-The application provider also wires the read-only archive checks used by Catalog and Warehouse. These checks use public Inventory, Procurement, and Fulfillment queries and add no imports to either module.
+The application provider also wires the read-only archive checks used by Catalog and Warehouse. Phase 3 binds the master-data usage contract to an empty operational data source. Phases 4 and 5 supply the real Inventory, Procurement, and Fulfillment queries through that contract. Writers must lock affected master records before accepting work, using warehouse-before-location order.
 
 See [Architecture](../../../docs/ARCHITECTURE.md) for the transaction boundary and [Database](../DATABASE.md) for table ownership.
