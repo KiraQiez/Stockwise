@@ -9,6 +9,7 @@ use App\Modules\Identity\Capability;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,10 +18,26 @@ class CatalogReferencesController
     public function index(Request $request): Response
     {
         Gate::authorize(Capability::ViewProducts->value);
+        $filters = $request->validate([
+            'section' => ['nullable', Rule::in(['categories', 'units'])],
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['active', 'archived'])],
+        ]);
+        $search = $filters['search'] ?? null;
+        $status = $filters['status'] ?? null;
 
         return Inertia::render('catalog/references', [
-            'categories' => Category::query()->orderBy('name')->get(['id', 'name', 'archived_at']),
-            'units' => UnitOfMeasure::query()->orderBy('code')->get(['id', 'code', 'name', 'precision', 'archived_at']),
+            'categories' => Category::query()
+                ->when($search !== null, fn ($query) => $query->where('name', 'ilike', '%'.$search.'%'))
+                ->when($status === 'active', fn ($query) => $query->whereNull('archived_at'))
+                ->when($status === 'archived', fn ($query) => $query->whereNotNull('archived_at'))
+                ->orderBy('name')->get(['id', 'name', 'archived_at']),
+            'units' => UnitOfMeasure::query()
+                ->when($search !== null, fn ($query) => $query->whereAny(['code', 'name'], 'ilike', '%'.$search.'%'))
+                ->when($status === 'active', fn ($query) => $query->whereNull('archived_at'))
+                ->when($status === 'archived', fn ($query) => $query->whereNotNull('archived_at'))
+                ->orderBy('code')->get(['id', 'code', 'name', 'precision', 'archived_at']),
+            'filters' => $filters,
             'canCreate' => $request->user()->can(Capability::CreateProducts->value),
             'canArchive' => $request->user()->can(Capability::ArchiveProducts->value),
             'canUpdate' => $request->user()->can(Capability::UpdateProducts->value),

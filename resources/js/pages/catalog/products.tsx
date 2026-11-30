@@ -15,7 +15,6 @@ import {
     RecordStatus,
 } from '@/features/master-data/record-controls';
 import { archive, create, image, index, show } from '@/routes/catalog/products';
-import { index as references } from '@/routes/catalog/references';
 
 type Product = {
     id: number;
@@ -57,16 +56,11 @@ export default function Products({
             <Head title="Catalog" />
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-2xl font-semibold">Catalog</h1>
-                <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" asChild>
-                        <Link href={references()}>Categories and units</Link>
+                {canCreate && (
+                    <Button asChild>
+                        <Link href={create()}>Create product</Link>
                     </Button>
-                    {canCreate && (
-                        <Button asChild>
-                            <Link href={create()}>Create product</Link>
-                        </Button>
-                    )}
-                </div>
+                )}
             </header>
             <TableFilters
                 action={index.url()}

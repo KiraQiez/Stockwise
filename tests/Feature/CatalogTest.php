@@ -44,6 +44,21 @@ test('catalog users can search products and authorized staff can maintain refere
     $this->patch(route('catalog.products.archive', $product))->assertForbidden();
 });
 
+test('catalog reference filters search names and unit codes and preserve the selected section', function () {
+    $archived = now();
+    $category = Category::factory()->create(['name' => 'Shipping labels', 'archived_at' => $archived]);
+    Category::factory()->create(['name' => 'Label supplies']);
+    $unit = UnitOfMeasure::factory()->create(['code' => 'LBL-RL', 'name' => 'Roll', 'archived_at' => $archived]);
+    UnitOfMeasure::factory()->create(['code' => 'LBL-PK', 'name' => 'Pack']);
+
+    $this->actingAs(User::factory()->create()->assignRole('Warehouse Staff'))
+        ->get(route('catalog.references.index', ['search' => 'label', 'status' => 'archived']))
+        ->assertInertia(fn (Assert $page) => $page->has('categories', 1)->where('categories.0.id', $category->id));
+    $this->get(route('catalog.references.index', ['section' => 'units', 'search' => 'lbl', 'status' => 'archived']))
+        ->assertInertia(fn (Assert $page) => $page->where('filters.section', 'units')
+            ->has('units', 1)->where('units.0.id', $unit->id));
+});
+
 test('catalog archives references while keeping existing product assignments', function () {
     $archived = Product::factory()->create();
     $active = Product::factory()->create();

@@ -15,6 +15,7 @@ import {
     Errors,
     Field,
     FilterSelect,
+    TableFilters,
 } from '@/features/identity/admin-controls';
 import {
     RecordArchiveButton,
@@ -25,7 +26,7 @@ import {
     store as storeCategory,
     update as updateCategory,
 } from '@/routes/catalog/categories';
-import { index } from '@/routes/catalog/products';
+import { index } from '@/routes/catalog/references';
 import {
     archive as archiveUnit,
     store as storeUnit,
@@ -148,98 +149,94 @@ function ReferenceEditor({
 export default function References({
     categories,
     units,
+    filters,
     canCreate,
     canUpdate,
     canArchive,
 }: {
     categories: Category[];
     units: Unit[];
+    filters: {
+        section?: 'categories' | 'units';
+        search?: string;
+        status?: 'active' | 'archived';
+    };
     canCreate: boolean;
     canUpdate: boolean;
     canArchive: boolean;
 }) {
-    const [type, setType] = useState<ReferenceType>('category');
-    const [search, setSearch] = useState('');
-    const [status, setStatus] = useState('all');
-    const isUnit = type === 'unit';
+    const isUnit = filters.section === 'units';
+    const type = isUnit ? 'unit' : 'category';
     const showActions = canUpdate || canArchive;
-    const term = search.trim().toLowerCase();
-    const references: (Category | Unit)[] = isUnit ? units : categories;
-    const visible = references.filter((reference) => {
-        const matchesStatus =
-            status === 'all' ||
-            Boolean(reference.archived_at) === (status === 'archived');
-        const matchesSearch =
-            reference.name.toLowerCase().includes(term) ||
-            ('code' in reference &&
-                reference.code.toLowerCase().includes(term));
-        return matchesStatus && matchesSearch;
-    });
-
-    function changeSection(section: ReferenceType) {
-        setType(section);
-        setSearch('');
-    }
+    const visible: (Category | Unit)[] = isUnit ? units : categories;
 
     return (
         <div className="space-y-6 p-4 sm:p-6">
             <Head title="Categories and units" />
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-semibold">Categories and units</h1>
-                <Button variant="outline" asChild>
-                    <Link href={index()}>Back to products</Link>
-                </Button>
-            </header>
+            <h1 className="text-2xl font-semibold">Categories and units</h1>
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div
-                    role="group"
+                <nav
                     aria-label="Catalog references"
                     className="inline-flex rounded-md border bg-muted/60 p-1"
                 >
                     <Button
-                        type="button"
                         size="sm"
                         variant={isUnit ? 'ghost' : 'default'}
-                        aria-pressed={!isUnit}
-                        onClick={() => changeSection('category')}
+                        asChild
                     >
-                        Categories
+                        <Link
+                            href={index({ query: { status: filters.status } })}
+                            aria-current={!isUnit ? 'page' : undefined}
+                        >
+                            Categories
+                        </Link>
                     </Button>
                     <Button
-                        type="button"
                         size="sm"
                         variant={isUnit ? 'default' : 'ghost'}
-                        aria-pressed={isUnit}
-                        onClick={() => changeSection('unit')}
+                        asChild
                     >
-                        Units
+                        <Link
+                            href={index({
+                                query: {
+                                    section: 'units',
+                                    status: filters.status,
+                                },
+                            })}
+                            aria-current={isUnit ? 'page' : undefined}
+                        >
+                            Units
+                        </Link>
                     </Button>
-                </div>
+                </nav>
                 {canCreate && <ReferenceEditor key={type} type={type} />}
             </div>
-            <div className="flex flex-wrap items-end gap-3">
-                <div className="w-full max-w-xs">
-                    <Field
-                        type="search"
-                        label={isUnit ? 'Search units' : 'Search categories'}
-                        placeholder={isUnit ? 'Code or name' : 'Category name'}
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                    />
-                </div>
-                <div className="w-40">
-                    <FilterSelect
-                        label="Status"
-                        value={status}
-                        onValueChange={setStatus}
-                        options={[
-                            { value: 'all', label: 'All statuses' },
-                            { value: 'active', label: 'Active' },
-                            { value: 'archived', label: 'Archived' },
-                        ]}
-                    />
-                </div>
-            </div>
+            <TableFilters
+                key={type}
+                action={index.url({
+                    query: { section: isUnit ? 'units' : undefined },
+                })}
+                sorting={{ sort: isUnit ? 'code' : 'name', direction: 'asc' }}
+                sortOptions={[]}
+            >
+                <Field
+                    type="search"
+                    name="search"
+                    label={isUnit ? 'Search units' : 'Search categories'}
+                    placeholder={isUnit ? 'Code or name' : 'Category name'}
+                    defaultValue={filters.search}
+                />
+                <FilterSelect
+                    name="status"
+                    label="Status"
+                    allLabel="All statuses"
+                    defaultValue={filters.status}
+                    options={[
+                        { value: 'active', label: 'Active' },
+                        { value: 'archived', label: 'Archived' },
+                    ]}
+                />
+            </TableFilters>
             <div className="overflow-hidden rounded-lg border bg-card">
                 {visible.length ? (
                     <div className="overflow-x-auto">
