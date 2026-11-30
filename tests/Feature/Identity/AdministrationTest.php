@@ -125,7 +125,7 @@ test('the demo user form is available to administrators but submissions never cr
 
     $form = route('admin.users.create');
     $role = Role::findByName('Warehouse Staff', 'web');
-    $input = ['name' => 'New hire', 'username' => 'newhire', 'email' => 'newhire@example.com', 'role_ids' => [$role->id]];
+    $input = ['name' => 'New hire', 'username' => 'newhire', 'email' => 'newhire@example.com', 'role_id' => $role->id];
 
     $this->actingAs($actor)->get($form)
         ->assertInertia(fn (Assert $page) => $page
