@@ -1,5 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
+import { Pencil, Trash2 } from 'lucide-react';
 import {
+    Errors,
     Field,
     Pages,
     FilterSelect,
@@ -14,16 +16,33 @@ import type {
     Sorting,
 } from '@/features/identity/admin-controls';
 import { Button } from '@/components/ui/button';
-import { create, index, show } from '@/routes/admin/users';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { create, destroy, index, show } from '@/routes/admin/users';
 
 const columns = [
-    { value: 'name', label: 'Name' },
+    { value: 'name', label: 'Full name' },
+    { value: 'username', label: 'Username' },
     { value: 'email', label: 'Email' },
     { value: 'status', label: 'Status' },
 ];
 
+type ListedUser = Account & {
+    username: string;
+    can_update: boolean;
+    can_delete: boolean;
+};
+
 type Props = {
-    users: Page<Account>;
+    users: Page<ListedUser>;
     roles: RoleOption[];
     sorting: Sorting;
     filters: { search?: string; status?: AccountStatus; role?: number };
@@ -48,7 +67,7 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                     label="Search users"
                     name="search"
                     defaultValue={filters.search}
-                    placeholder="Name or email"
+                    placeholder="Full name, username, or email"
                 />
                 <FilterSelect
                     name="status"
@@ -93,6 +112,9 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                                     <th scope="col" className="p-3">
                                         Roles
                                     </th>
+                                    <th scope="col" className="p-3">
+                                        Actions
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -109,6 +131,7 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                                                 {user.name}
                                             </Link>
                                         </td>
+                                        <td className="p-3">{user.username}</td>
                                         <td className="p-3">{user.email}</td>
                                         <td className="p-3 capitalize">
                                             {user.status}
@@ -118,6 +141,9 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                                                 .map((role) => role.name)
                                                 .join(', ') || 'None'}
                                         </td>
+                                        <td className="p-3">
+                                            <UserActions user={user} />
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -126,6 +152,78 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                 )}
                 <Pages page={users} />
             </div>
+        </div>
+    );
+}
+
+function UserActions({ user }: { user: ListedUser }) {
+    return (
+        <div className="flex gap-2">
+            {user.can_update && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-transparent text-muted-foreground shadow-none hover:border-neutral-900 hover:bg-transparent hover:text-neutral-900 dark:hover:border-neutral-100 dark:hover:bg-transparent dark:hover:text-neutral-100"
+                    asChild
+                >
+                    <Link
+                        href={show.url(user.id) + '#account-details'}
+                        aria-label={`Edit ${user.name}`}
+                    >
+                        <Pencil aria-hidden="true" />
+                        Edit
+                    </Link>
+                </Button>
+            )}
+            {user.can_delete && (
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="bg-transparent text-muted-foreground shadow-none hover:border-red-600 hover:bg-transparent hover:text-red-700 dark:hover:border-red-400 dark:hover:bg-transparent dark:hover:text-red-400"
+                            aria-label={`Delete ${user.name}`}
+                        >
+                            <Trash2 aria-hidden="true" />
+                            Delete
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Delete {user.name}?</DialogTitle>
+                            <DialogDescription>
+                                This user will lose access and disappear from
+                                the list. Their history will be kept.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <Form {...destroy.form(user.id)} className="space-y-4">
+                            {({ errors, processing }) => (
+                                <>
+                                    <Errors errors={errors} />
+                                    <DialogFooter>
+                                        <DialogClose asChild>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                            >
+                                                Cancel
+                                            </Button>
+                                        </DialogClose>
+                                        <Button
+                                            type="submit"
+                                            variant="destructive"
+                                            disabled={processing}
+                                        >
+                                            Delete user
+                                        </Button>
+                                    </DialogFooter>
+                                </>
+                            )}
+                        </Form>
+                    </DialogContent>
+                </Dialog>
+            )}
         </div>
     );
 }

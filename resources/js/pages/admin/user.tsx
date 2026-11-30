@@ -44,13 +44,14 @@ export default function User({ account, can, roles }: Props) {
             {can.update && (
                 <Form
                     {...update.form(account.id)}
+                    id="account-details"
                     className="space-y-3 rounded-lg border p-4"
                 >
                     {({ errors, processing }) => (
                         <>
                             <h2 className="font-semibold">Account details</h2>
                             <Field
-                                label="Name"
+                                label="Full name"
                                 name="name"
                                 defaultValue={account.name}
                                 required
