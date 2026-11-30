@@ -43,7 +43,6 @@ class ManageRoles
                     throw ValidationException::withMessages(['permission_ids' => 'Select registered permissions.']);
                 }
 
-                abort_if($permissions->contains('name', Capability::ManageProtectedRoles->value), 403);
                 $this->changes->authorizeGrants($actor, $permissions->pluck('name'));
             }
 

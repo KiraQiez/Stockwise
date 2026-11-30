@@ -53,8 +53,7 @@ class IdentityChanges
                 continue;
             }
 
-            if (! $available->contains($permission)
-                || ($permission === Capability::ManageProtectedRoles->value && ! $actor->hasRole(Role::SUPER_ADMIN, 'web'))) {
+            if (! $available->contains($permission)) {
                 return false;
             }
         }

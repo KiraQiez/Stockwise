@@ -87,6 +87,55 @@ test('the audit history page is unavailable even to an administrator', function 
         ->get('/admin/audit')->assertNotFound();
 });
 
+test('the super admin can turn on and delegate protected role management', function () {
+    $superAdmin = demoIdentityUser(Role::SUPER_ADMIN);
+    $permission = Permission::findByName(Capability::ManageProtectedRoles->value, 'web');
+    $delegatedIds = Permission::query()->whereIn('name', array_column(Capability::cases(), 'value'))->pluck('id')->all();
+
+    $this->actingAs($superAdmin)->get(route('admin.roles.create'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('permissions', fn ($options): bool => $options->keyBy('name')[Capability::ManageProtectedRoles->value]['assignable']));
+
+    $this->withSession(identityProof())
+        ->post(route('admin.roles.store'), ['name' => 'Protected Role Editor', 'permission_ids' => $delegatedIds])
+        ->assertSessionHasNoErrors();
+    $role = Role::findByName('Protected Role Editor', 'web');
+    $delegate = demoIdentityUser($role);
+    expect($delegate->can(Capability::ManageProtectedRoles->value))->toBeTrue();
+
+    $protectedRole = Role::findByName(Role::SUPER_ADMIN, 'web');
+    $this->actingAs($delegate)->patch(route('admin.roles.update', $protectedRole), ['name' => Role::SUPER_ADMIN])->assertForbidden();
+    $this->put(route('admin.users.roles.update', User::factory()->create()), ['role_ids' => [$protectedRole->id]])->assertForbidden();
+
+    $this->post(route('admin.roles.store'), ['name' => 'Protected Custom Role', 'permission_ids' => [$permission->id]])
+        ->assertSessionHasNoErrors();
+    $customRole = Role::findByName('Protected Custom Role', 'web');
+    expect($customRole->hasPermissionTo($permission))->toBeTrue();
+
+    $this->actingAs(demoIdentityUser('Administrator'))
+        ->patch(route('admin.roles.update', $customRole), ['name' => $customRole->name, 'permission_ids' => []])
+        ->assertForbidden();
+    $this->actingAs($delegate)
+        ->patch(route('admin.roles.update', $customRole), ['name' => $customRole->name, 'permission_ids' => []])
+        ->assertSessionHasNoErrors();
+    expect($customRole->fresh()->permissions)->toBeEmpty();
+});
+
+test('an administrator cannot grant protected role management without holding it', function () {
+    $administrator = demoIdentityUser('Administrator');
+    $permission = Permission::findByName(Capability::ManageProtectedRoles->value, 'web');
+    $role = Role::findByName('Warehouse Staff', 'web');
+
+    $this->actingAs($administrator)->withSession(identityProof())
+        ->post(route('admin.roles.store'), ['name' => 'Unapproved Protected Role', 'permission_ids' => [$permission->id]])
+        ->assertForbidden();
+    $this->patch(route('admin.roles.update', $role), ['name' => $role->name, 'permission_ids' => [$permission->id]])
+        ->assertForbidden();
+
+    $this->assertDatabaseMissing('roles', ['name' => 'Unapproved Protected Role']);
+    expect($role->fresh()->hasPermissionTo($permission))->toBeFalse();
+});
+
 test('role creation is restricted to authorized signed-in users', function () {
     $this->get(route('admin.roles.create'))->assertRedirect(route('login'));
 

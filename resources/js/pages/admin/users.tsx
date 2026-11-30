@@ -16,7 +16,6 @@ import type {
     Sorting,
 } from '@/features/identity/admin-controls';
 import { Button } from '@/components/ui/button';
-import AccessHeader from '@/features/identity/access-header';
 import {
     Dialog,
     DialogClose,
@@ -27,7 +26,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { create, destroy, index, show } from '@/routes/admin/users';
+import { destroy, index, show } from '@/routes/admin/users';
 
 const columns = [
     { value: 'name', label: 'Full name' },
@@ -51,12 +50,7 @@ type Props = {
 
 export default function Users({ users, roles, filters, sorting }: Props) {
     return (
-        <div className="space-y-6 p-4 sm:p-6">
-            <AccessHeader section="Users">
-                <Button asChild>
-                    <Link href={create()}>Create user</Link>
-                </Button>
-            </AccessHeader>
+        <>
             <TableFilters
                 action={index.url()}
                 sorting={sorting}
@@ -152,7 +146,7 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                 )}
                 <Pages page={users} />
             </div>
-        </div>
+        </>
     );
 }
 

@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import AccessHeader from '@/features/identity/access-header';
 import {
     Field,
     Pages,
@@ -14,7 +13,7 @@ import type {
     Sorting,
 } from '@/features/identity/admin-controls';
 import DeleteRole from '@/features/identity/delete-role';
-import { create, index, show } from '@/routes/admin/roles';
+import { index, show } from '@/routes/admin/roles';
 
 const columns = [
     { value: 'name', label: 'Role' },
@@ -32,22 +31,13 @@ export default function Roles({
     roles,
     filters,
     sorting,
-    canCreate,
 }: {
     roles: Page<ListedRole>;
     filters: { search?: string };
     sorting: Sorting;
-    canCreate: boolean;
 }) {
     return (
-        <div className="space-y-6 p-4 sm:p-6">
-            <AccessHeader section="Roles">
-                {canCreate && (
-                    <Button asChild>
-                        <Link href={create()}>Create role</Link>
-                    </Button>
-                )}
-            </AccessHeader>
+        <>
             <TableFilters
                 action={index.url()}
                 sorting={sorting}
@@ -139,6 +129,6 @@ export default function Roles({
                 )}
                 <Pages page={roles} />
             </div>
-        </div>
+        </>
     );
 }

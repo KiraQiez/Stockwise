@@ -147,8 +147,7 @@ class RolesController
             ->map(fn (Permission $permission): array => [
                 'id' => (int) $permission->getKey(),
                 'name' => $permission->name,
-                'assignable' => $permission->name !== Capability::ManageProtectedRoles->value
-                    && $actor->can(Capability::ManageRolePermissions->value)
+                'assignable' => $actor->can(Capability::ManageRolePermissions->value)
                     && $actor->can($permission->name),
             ])->all());
     }
