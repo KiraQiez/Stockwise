@@ -7,6 +7,7 @@ use App\Modules\Identity\Models\Role;
 use Database\Seeders\IdentityPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 
@@ -232,4 +233,50 @@ test('staff without user administration access cannot access or submit the demo 
 
     $this->post(route('admin.users.store'), ['name' => 'New hire', 'email' => 'newhire@example.com'])
         ->assertForbidden();
+});
+
+test('authorized administrators can soft delete an account and revoke its access', function () {
+    $actor = demoIdentityUser('Administrator');
+    $user = User::factory()->create(['email' => 'stock-room@example.com'])->assignRole('Warehouse Staff');
+    Password::createToken($user);
+
+    DB::table('sessions')->insert(['id' => 'deleted-account-session', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
+    config(['session.driver' => 'database']);
+
+    $this->actingAs($actor)
+        ->get(route('admin.users.index', ['search' => 'stock-room', 'sort' => 'username']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('users.data.0.username', 'stock-room')
+            ->where('users.data.0.can_update', true)
+            ->where('users.data.0.can_delete', true));
+
+    $target = route('admin.users.destroy', $user);
+    $this->delete($target)->assertRedirect(route('password.confirm'));
+
+    $this->withSession(identityProof())->delete($target)->assertRedirect(route('admin.users.index'));
+    $this->assertSoftDeleted($user);
+    $this->assertDatabaseMissing('sessions', ['id' => 'deleted-account-session']);
+    $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
+    $this->assertDatabaseHas('audit_records', ['action' => 'user.deleted', 'subject_id' => $user->id, 'actor_id' => $actor->id]);
+
+    $this->get(route('admin.users.index', ['search' => 'stock-room']))
+        ->assertInertia(fn (Assert $page) => $page->has('users.data', 0));
+    $this->get(route('admin.users.show', $user))->assertNotFound();
+    $this->delete($target)->assertNotFound();
+});
+
+test('account deletion rejects self deletion and protected targets', function () {
+    $actor = demoIdentityUser('Administrator');
+    $protected = User::factory()->create(['email' => 'superadmin@example.com'])->assignRole(Role::SUPER_ADMIN);
+
+    $this->actingAs($actor)->withSession(identityProof())
+        ->delete(route('admin.users.destroy', $actor))->assertForbidden();
+    $this->delete(route('admin.users.destroy', $protected))->assertForbidden();
+
+    $anotherSuperAdmin = demoIdentityUser(Role::SUPER_ADMIN);
+    $this->actingAs($anotherSuperAdmin)->withSession(identityProof())
+        ->delete(route('admin.users.destroy', $protected))
+        ->assertSessionHasErrors(['account' => 'Keep at least one active demo Super Admin.']);
+
+    $this->assertNotSoftDeleted($protected);
 });

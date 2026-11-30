@@ -25,26 +25,41 @@ class UsersController
     use ProfileValidationRules;
     use ResolvesPerPage;
 
-    public function index(Request $request): Response
+    public function index(Request $request, IdentityChanges $changes): Response
     {
         Gate::authorize(Capability::ViewUsers->value);
+        $actor = $request->user();
+        $canUpdate = $actor->can(Capability::UpdateUsers->value);
+        $canDelete = $actor->can(Capability::DeactivateUsers->value);
+
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(AccountStatus::class)],
             'role' => ['nullable', 'integer'],
-            ...TableQuery::rules(['name', 'email', 'status']),
+            ...TableQuery::rules(['name', 'username', 'email', 'status']),
         ]);
 
         $table = new TableQuery($filters, 'name');
 
         return Inertia::render('admin/users', [
             'users' => User::query()->select('id', 'name', 'email', 'status', 'email_verified_at')
-                ->with('roles:id,name')
+                ->selectRaw("split_part(email, '@', 1) as username")
+                ->with('roles:id,name', 'roles.permissions')
                 ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereAny(['name', 'email'], 'ilike', '%'.$search.'%'))
                 ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
                 ->when($filters['role'] ?? null, fn ($query, $role) => $query->whereHas('roles', fn ($query) => $query->whereKey($role)))
                 ->orderBy($table->sort, $table->direction)->orderBy('id')
-                ->paginate($this->perPage($request))->onEachSide(1)->withQueryString(),
+                ->paginate($this->perPage($request))->onEachSide(1)->withQueryString()
+                ->through(function (User $user) use ($actor, $changes, $canUpdate, $canDelete): array {
+                    $manageable = ($canUpdate || $canDelete) && $changes->canManageAccount($actor, $user);
+
+                    return [
+                        ...$user->only('id', 'name', 'username', 'email', 'status', 'email_verified_at'),
+                        'roles' => $user->roles->map->only('id', 'name')->values(),
+                        'can_update' => $manageable && $canUpdate,
+                        'can_delete' => $manageable && $canDelete && $actor->isNot($user),
+                    ];
+                }),
             'roles' => $this->roles(),
             'filters' => $filters,
             'sorting' => $table->sorting(),
@@ -106,6 +121,15 @@ class UsersController
         $users->updateProfile($request->user(), $user, $input['name'], $input['email']);
 
         return back();
+    }
+
+    public function destroy(Request $request, User $user, ManageUsers $users): RedirectResponse
+    {
+        Gate::authorize(Capability::DeactivateUsers->value);
+        $users->delete($request->user(), $user);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'User deleted.']);
+
+        return to_route('admin.users.index');
     }
 
     public function rolesUpdate(Request $request, User $user, ManageUsers $users): RedirectResponse

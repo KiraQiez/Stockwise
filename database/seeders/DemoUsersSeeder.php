@@ -23,7 +23,7 @@ class DemoUsersSeeder extends Seeder
 
         $changes->run(function () use ($audit): void {
             foreach (config('showcase.accounts') as $email => $account) {
-                $user = User::query()->firstOrCreate(
+                $user = User::withTrashed()->firstOrCreate(
                     ['email' => $email],
                     ['name' => $account['name'], 'password' => config('showcase.password')],
                 );

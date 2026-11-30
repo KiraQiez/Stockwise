@@ -15,6 +15,7 @@ Route::middleware(['auth', 'account.active'])->prefix('admin')->name('admin.')->
     Route::get('audit', AuditController::class)->name('audit.index');
 
     Route::middleware('password.confirm:password.confirm,900')->group(function () {
+        Route::delete('users/{user}', [UsersController::class, 'destroy'])->name('users.destroy');
         Route::patch('users/{user}', [UsersController::class, 'update'])->name('users.update');
         Route::put('users/{user}/roles', [UsersController::class, 'rolesUpdate'])->name('users.roles.update');
         Route::patch('users/{user}/status', [UsersController::class, 'status'])->name('users.status');

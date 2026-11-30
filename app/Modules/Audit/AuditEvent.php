@@ -10,6 +10,7 @@ enum AuditEvent: string
     case UserUpdated = 'user.updated';
     case UserApproved = 'user.approved';
     case UserDeactivated = 'user.deactivated';
+    case UserDeleted = 'user.deleted';
     case UserReactivated = 'user.reactivated';
     case UserPasswordChanged = 'user.password_changed';
     case UserResetRequested = 'user.reset_requested';

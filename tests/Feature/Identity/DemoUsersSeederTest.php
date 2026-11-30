@@ -61,3 +61,13 @@ test('the seeder refuses shared environments before creating accounts', function
         app()->instance('env', 'testing');
     }
 });
+
+test('seeding leaves a soft deleted demo account deleted', function () {
+    $user = User::factory()->create(['email' => 'analyst@example.com']);
+    $user->delete();
+
+    $this->seed(DemoUsersSeeder::class);
+
+    $this->assertSoftDeleted($user);
+    $this->assertDatabaseCount('users', 7);
+});

@@ -120,6 +120,24 @@ class ManageUsers
         });
     }
 
+    public function delete(User $actor, User $user): void
+    {
+        $this->changes->run(function () use ($actor, $user): void {
+            $actor = $this->changes->authorize($actor, Capability::DeactivateUsers);
+
+            abort_if($actor->is($user), 403);
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            $this->authorizeTarget($actor, $user);
+            $this->changes->protectLastSuperAdmin($user);
+
+            $user->status = AccountStatus::Inactive;
+            $this->changes->revokeSessions($user);
+            Password::deleteToken($user);
+            $user->delete();
+            $this->audit->handle(AuditEvent::UserDeleted, $user->id, $actor->id);
+        });
+    }
+
     public function requestPasswordReset(User $actor, User $user): void
     {
         $this->changes->run(function () use ($actor, $user): void {

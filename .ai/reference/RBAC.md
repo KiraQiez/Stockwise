@@ -34,6 +34,8 @@ Administrator defaults include operational grants so routine delegation can work
 1. **Active.** The demo seeder creates accounts with their initial roles. Administrators can assign roles and reactivate eligible accounts.
 2. **Inactive.** Deactivation blocks sign-in, expires active database sessions and remember tokens, and retains the account and its history. Reactivation checks the resulting effective permissions and the administrator's authority over them. Account closure uses the same deactivation flow.
 
+3. **Deleted.** Administrators with `users.deactivate` can soft delete accounts they manage after confirming their password. Deletion revokes sessions and reset tokens and retains the account history. It cannot remove the last active demo Super Admin or target the administrator’s own account.
+
 User creation and public registration are disabled in the showcase. Records from the former pending workflow migrated to inactive without gaining access.
 
 Use Fortify for sign-in, password confirmation, and recovery. The configured demo roster is the only set of email addresses accepted at sign-in. Demo addresses remain fixed and the seeder assigns roles to newly created fixtures. Public registration, email verification, and MFA are disabled.
