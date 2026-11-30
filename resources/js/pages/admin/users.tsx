@@ -156,6 +156,9 @@ export default function Users({ users, roles, filters, sorting }: Props) {
     );
 }
 
+const userActionClassName =
+    'bg-transparent text-muted-foreground shadow-none hover:bg-neutral-700 hover:text-white active:bg-neutral-800 active:text-white data-[state=open]:bg-neutral-700 data-[state=open]:text-white';
+
 function UserActions({ user }: { user: ListedUser }) {
     return (
         <div className="flex gap-2">
@@ -163,7 +166,7 @@ function UserActions({ user }: { user: ListedUser }) {
                 <Button
                     variant="outline"
                     size="sm"
-                    className="bg-transparent text-muted-foreground shadow-none hover:border-neutral-900 hover:bg-transparent hover:text-neutral-900 dark:hover:border-neutral-100 dark:hover:bg-transparent dark:hover:text-neutral-100"
+                    className={userActionClassName}
                     asChild
                 >
                     <Link
@@ -182,7 +185,7 @@ function UserActions({ user }: { user: ListedUser }) {
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="bg-transparent text-muted-foreground shadow-none hover:border-red-600 hover:bg-transparent hover:text-red-700 dark:hover:border-red-400 dark:hover:bg-transparent dark:hover:text-red-400"
+                            className={userActionClassName}
                             aria-label={`Delete ${user.name}`}
                         >
                             <Trash2 aria-hidden="true" />
