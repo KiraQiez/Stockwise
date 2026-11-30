@@ -18,11 +18,14 @@ final class ManageWarehouses
 {
     public function __construct(private RecordAudit $audit, private MasterDataUsage $usage) {}
 
-    /** @param array{code: string, name: string, manager_id?: int|null} $attributes */
-    public function saveWarehouse(User $actor, ?Warehouse $warehouse, array $attributes): Warehouse
+    /**
+     * @param  array{code: string, name: string, manager_id?: int|null}  $attributes
+     * @param  list<array{code: string, name: string}>  $initialLocations
+     */
+    public function saveWarehouse(User $actor, ?Warehouse $warehouse, array $attributes, array $initialLocations = []): Warehouse
     {
         try {
-            return DB::transaction(function () use ($actor, $warehouse, $attributes): Warehouse {
+            return DB::transaction(function () use ($actor, $warehouse, $attributes, $initialLocations): Warehouse {
                 Gate::forUser($actor)->authorize(Capability::ManageWarehouses->value);
                 $record = $warehouse ? Warehouse::query()->lockForUpdate()->findOrFail($warehouse->id) : new Warehouse;
                 $this->ensureActive($record);
@@ -45,6 +48,9 @@ final class ManageWarehouses
                     $location = $record->locations()->make(['code' => StorageLocation::TRANSIT_CODE, 'name' => 'In transit']);
                     $location->forceFill(['is_transit' => true])->save();
                     $this->audit->handle(AuditEvent::StorageLocationCreated, $location->id, $actor->id);
+                    foreach ($initialLocations as $details) {
+                        $this->saveLocation($actor, $record, null, $details);
+                    }
                 }
 
                 return $record;

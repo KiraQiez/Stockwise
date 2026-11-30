@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Identity\AccountStatus;
 use App\Modules\Identity\Capability;
 use App\Modules\Warehouse\Actions\ManageWarehouses;
+use App\Modules\Warehouse\Models\StorageLocation;
 use App\Modules\Warehouse\Models\Warehouse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,7 +70,27 @@ class WarehousesController
     public function store(Request $request, ManageWarehouses $warehouses): RedirectResponse
     {
         Gate::authorize(Capability::ManageWarehouses->value);
-        $warehouse = $warehouses->saveWarehouse($request->user(), null, $this->validateDetails($request));
+        $details = $this->validateDetails($request);
+        $locations = $request->input('locations');
+        if (is_array($locations)) {
+            foreach ($locations as &$location) {
+                if (is_array($location) && is_string($location['code'] ?? null)) {
+                    $location['code'] = strtoupper(trim($location['code']));
+                }
+            }
+            unset($location);
+            $request->merge(['locations' => $locations]);
+        }
+        $initialLocations = $request->validate([
+            'locations' => ['sometimes', 'array', 'list', 'max:25'],
+            'locations.*' => ['required', 'array:code,name'],
+            'locations.*.code' => ['required', 'string', 'max:64', 'regex:/^[A-Z0-9][A-Z0-9._-]*$/D', 'distinct', Rule::notIn([StorageLocation::TRANSIT_CODE])],
+            'locations.*.name' => ['required', 'string', 'max:255'],
+        ], [
+            'locations.*.code.distinct' => 'Use a different code for each storage location.',
+            'locations.*.code.not_in' => 'The transit code is reserved for the system location.',
+        ]);
+        $warehouse = $warehouses->saveWarehouse($request->user(), null, $details, $initialLocations['locations'] ?? []);
 
         return to_route('warehouses.show', $warehouse);
     }

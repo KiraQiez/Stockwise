@@ -1,19 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import { Package, Pencil, Trash2 } from 'lucide-react';
+import { Head, Link } from '@inertiajs/react';
+import { Package, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import {
-    Errors,
     Field,
     FilterSelect,
     Pages,
@@ -21,7 +10,10 @@ import {
     TableFilters,
 } from '@/features/identity/admin-controls';
 import type { Page, Sorting } from '@/features/identity/admin-controls';
-import { RecordStatus } from '@/features/master-data/record-controls';
+import {
+    DeleteRecordButton,
+    RecordStatus,
+} from '@/features/master-data/record-controls';
 import { archive, create, image, index, show } from '@/routes/catalog/products';
 import { index as references } from '@/routes/catalog/references';
 
@@ -200,9 +192,13 @@ export default function Products({
                                                             </Button>
                                                         )}
                                                         {canArchive && (
-                                                            <DeleteProduct
-                                                                product={
-                                                                    product
+                                                            <DeleteRecordButton
+                                                                action={archive(
+                                                                    product.id,
+                                                                )}
+                                                                recordType="product"
+                                                                name={
+                                                                    product.name
                                                                 }
                                                             />
                                                         )}
@@ -244,66 +240,5 @@ function ProductThumbnail({ product }: { product: Product }) {
                 />
             )}
         </span>
-    );
-}
-
-function DeleteProduct({ product }: { product: Product }) {
-    const [open, setOpen] = useState(false);
-
-    return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="hover:text-destructive"
-                    aria-label={`Delete ${product.name}`}
-                >
-                    <Trash2 aria-hidden="true" />
-                    Delete
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Delete {product.name}?</DialogTitle>
-                    <DialogDescription>
-                        StockWise will archive this product and keep its
-                        inventory history.
-                    </DialogDescription>
-                </DialogHeader>
-                <Form
-                    action={archive(product.id)}
-                    errorBag={`archive-product-${product.id}`}
-                    options={{ preserveScroll: true }}
-                    onSuccess={() => setOpen(false)}
-                    className="space-y-4"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <Errors errors={errors} />
-                            <DialogFooter>
-                                <DialogClose asChild>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={processing}
-                                    >
-                                        Cancel
-                                    </Button>
-                                </DialogClose>
-                                <Button
-                                    type="submit"
-                                    variant="destructive"
-                                    disabled={processing}
-                                >
-                                    Delete product
-                                </Button>
-                            </DialogFooter>
-                        </>
-                    )}
-                </Form>
-            </DialogContent>
-        </Dialog>
     );
 }

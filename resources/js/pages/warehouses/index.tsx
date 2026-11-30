@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { Pencil, Warehouse as WarehouseIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Field,
@@ -8,8 +9,11 @@ import {
     TableFilters,
 } from '@/features/identity/admin-controls';
 import type { Page, Sorting } from '@/features/identity/admin-controls';
-import { RecordStatus } from '@/features/master-data/record-controls';
-import { create, index, show } from '@/routes/warehouses';
+import {
+    DeleteRecordButton,
+    RecordStatus,
+} from '@/features/master-data/record-controls';
+import { archive, create, index, show } from '@/routes/warehouses';
 
 type Warehouse = {
     id: number;
@@ -90,6 +94,11 @@ export default function Warehouses({
                                     <th scope="col" className="p-3">
                                         Physical locations
                                     </th>
+                                    {canManage && (
+                                        <th scope="col" className="p-3">
+                                            Actions
+                                        </th>
+                                    )}
                                 </tr>
                             </thead>
                             <tbody className="divide-y">
@@ -104,7 +113,15 @@ export default function Warehouses({
                                             </Link>
                                         </td>
                                         <td className="p-3">
-                                            {warehouse.name}
+                                            <div className="flex items-center gap-3">
+                                                <span className="grid size-10 shrink-0 place-items-center rounded-md border bg-muted/50 text-muted-foreground">
+                                                    <WarehouseIcon
+                                                        aria-hidden="true"
+                                                        className="size-4"
+                                                    />
+                                                </span>
+                                                {warehouse.name}
+                                            </div>
                                         </td>
                                         <td className="p-3">
                                             <RecordStatus
@@ -120,6 +137,42 @@ export default function Warehouses({
                                         <td className="p-3">
                                             {warehouse.locations_count}
                                         </td>
+                                        {canManage && (
+                                            <td className="p-3">
+                                                {warehouse.archived_at ? (
+                                                    <span className="text-muted-foreground">
+                                                        —
+                                                    </span>
+                                                ) : (
+                                                    <div className="flex items-center gap-2">
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            asChild
+                                                        >
+                                                            <Link
+                                                                href={show(
+                                                                    warehouse.id,
+                                                                )}
+                                                                aria-label={`Edit ${warehouse.name}`}
+                                                            >
+                                                                <Pencil aria-hidden="true" />
+                                                                Edit
+                                                            </Link>
+                                                        </Button>
+                                                        <DeleteRecordButton
+                                                            action={archive(
+                                                                warehouse.id,
+                                                            )}
+                                                            recordType="warehouse"
+                                                            name={
+                                                                warehouse.name
+                                                            }
+                                                        />
+                                                    </div>
+                                                )}
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>

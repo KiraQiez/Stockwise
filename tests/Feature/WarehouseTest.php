@@ -68,6 +68,52 @@ test('archived warehouses and locations remain visible and cannot accept physica
     $this->assertDatabaseHas('audit_records', ['action' => 'storage_location.archived', 'subject_id' => $location->id]);
 });
 
+test('warehouse creation saves optional physical locations and rejects invalid location codes', function () {
+    $manager = User::factory()->create()->assignRole('Warehouse Manager');
+    $input = ['code' => 'NORTH', 'name' => 'North Depot'];
+    $this->actingAs($manager)->post(route('warehouses.store'), [
+        ...$input, 'locations' => [
+            ['code' => ' bin-a ', 'name' => 'First bin'],
+            ['code' => 'BIN-A', 'name' => 'Duplicate'],
+            ['code' => 'transit', 'name' => 'Reserved code'],
+        ],
+    ])->assertSessionHasErrors(['locations.1.code', 'locations.2.code']);
+    $this->assertDatabaseMissing('warehouses', ['code' => 'NORTH']);
+
+    $this->post(route('warehouses.store'), [
+        ...$input, 'locations' => [
+            ['code' => ' bin-a ', 'name' => 'First bin'],
+            ['code' => 'BIN-B', 'name' => 'Second bin'],
+        ],
+    ])->assertSessionHasNoErrors();
+    $warehouse = Warehouse::query()->where('code', 'NORTH')->sole();
+    expect($warehouse->locations()->orderBy('code')->pluck('code')->all())->toBe(['BIN-A', 'BIN-B', StorageLocation::TRANSIT_CODE]);
+    $this->assertDatabaseHas('audit_records', [
+        'action' => 'storage_location.created',
+        'subject_id' => $warehouse->locations()->where('code', 'BIN-A')->sole()->id,
+        'actor_id' => $manager->id,
+    ]);
+});
+
+test('rejecting an initial location rolls back the warehouse and every location', function () {
+    $manager = User::factory()->create()->assignRole('Warehouse Manager');
+    $this->partialMock(RecordAudit::class, function ($audit): void {
+        $audit->shouldReceive('handle')->withArgs(fn (AuditEvent $event, int $id): bool => $event === AuditEvent::StorageLocationCreated
+            && StorageLocation::query()->findOrFail($id)->code === 'BIN-B')
+            ->once()->andThrow(new RuntimeException('Audit writer unavailable.'));
+    });
+
+    $this->actingAs($manager)->post(route('warehouses.store'), [
+        'code' => 'ROLLBACK', 'name' => 'Rollback', 'locations' => [
+            ['code' => 'BIN-A', 'name' => 'First bin'],
+            ['code' => 'BIN-B', 'name' => 'Second bin'],
+        ],
+    ])->assertServerError();
+    $this->assertDatabaseMissing('warehouses', ['code' => 'ROLLBACK']);
+    $this->assertDatabaseMissing('audit_records', ['action' => 'warehouse.created', 'actor_id' => $manager->id]);
+    $this->assertDatabaseCount('storage_locations', 0);
+});
+
 test('live stock and open work block warehouse and location archival', function () {
     $warehouse = Warehouse::factory()->create();
     $location = StorageLocation::factory()->for($warehouse)->create();
