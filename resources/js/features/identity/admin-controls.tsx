@@ -5,7 +5,7 @@ import {
     ArrowUpDown,
     ChevronLeft,
     ChevronRight,
-    SlidersHorizontal,
+    X,
 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { ComponentProps, FormEvent, ReactNode } from 'react';
@@ -73,7 +73,6 @@ export function FilterSelect({
     options,
     allLabel,
     compact = false,
-    hideLabel = false,
     ...props
 }: Pick<
     ComponentProps<typeof Select>,
@@ -83,7 +82,6 @@ export function FilterSelect({
     options: SelectOption[];
     allLabel?: string;
     compact?: boolean;
-    hideLabel?: boolean;
 }) {
     const id = useId();
 
@@ -97,7 +95,6 @@ export function FilterSelect({
                 htmlFor={id}
                 className={cn(
                     compact && 'whitespace-nowrap text-muted-foreground',
-                    hideLabel && 'sr-only',
                 )}
             >
                 {label}
@@ -137,13 +134,17 @@ export function FilterSelect({
     );
 }
 
-function tableUrl(url: string, query: Record<string, string>) {
+function tableUrl(url: string, query: Record<string, string | null>) {
     const [path, search] = url.split('?');
     const params = new URLSearchParams(search);
     params.delete('page');
 
     for (const [key, value] of Object.entries(query)) {
-        params.set(key, value);
+        if (value === null) {
+            params.delete(key);
+        } else {
+            params.set(key, value);
+        }
     }
 
     const suffix = params.toString();
@@ -167,6 +168,9 @@ export function TableFilters({
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const currentQuery = new URLSearchParams(url.split('?')[1]);
+    const sortLabel =
+        (currentQuery.get('sort') || currentQuery.get('direction')) &&
+        sortOptions.find((option) => option.value === sorting.sort)?.label;
     const retainedQuery: Record<string, string> = {};
 
     for (const key of ['sort', 'direction', 'per_page']) {
@@ -181,14 +185,6 @@ export function TableFilters({
     const hasPage = currentQuery.has('page');
     currentQuery.delete('page');
     const filterKey = currentQuery.toString();
-
-    function changeSorting(next: Partial<Sorting>) {
-        router.get(
-            tableUrl(url, { ...sorting, ...next }),
-            {},
-            { preserveScroll: true, preserveState: true },
-        );
-    }
 
     function applyFilters(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -226,25 +222,17 @@ export function TableFilters({
     }
 
     return (
-        <div className="space-y-3">
-            <form
-                key={`${filterKey}:${revision}`}
-                action={action}
-                method="get"
-                onSubmit={applyFilters}
-                className="space-y-4 rounded-lg border bg-muted/25 p-4"
-            >
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                    <SlidersHorizontal
-                        className="size-4 text-muted-foreground"
-                        aria-hidden="true"
-                    />
-                    Filters
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                    {children}
-                </div>
-                <div className="flex flex-wrap gap-2">
+        <form
+            key={`${filterKey}:${revision}`}
+            action={action}
+            method="get"
+            aria-label="Filters"
+            onSubmit={applyFilters}
+            className="space-y-3 rounded-lg border bg-muted/25 p-4"
+        >
+            <div className="flex flex-wrap items-end gap-3 [&>div]:flex-[1_1_9rem]">
+                {children}
+                <span className="flex shrink-0 gap-2">
                     <Button type="submit" disabled={processing}>
                         Apply
                     </Button>
@@ -256,42 +244,30 @@ export function TableFilters({
                     >
                         Clear
                     </Button>
-                </div>
-                <Errors errors={errors} />
-            </form>
-            <div
-                role="group"
-                aria-label="Sort by"
-                className="flex flex-wrap items-center gap-2"
-            >
-                <span className="text-sm font-medium text-muted-foreground">
-                    Sort by:
                 </span>
-                <FilterSelect
-                    label="Sort column"
-                    compact
-                    hideLabel
-                    options={sortOptions}
-                    value={sorting.sort}
-                    onValueChange={(sort) => changeSorting({ sort })}
-                />
-                <FilterSelect
-                    label="Sort direction"
-                    compact
-                    hideLabel
-                    value={sorting.direction}
-                    options={[
-                        { value: 'asc', label: 'Ascending' },
-                        { value: 'desc', label: 'Descending' },
-                    ]}
-                    onValueChange={(direction) =>
-                        changeSorting({
-                            direction: direction === 'desc' ? 'desc' : 'asc',
-                        })
-                    }
-                />
             </div>
-        </div>
+            {sortLabel && (
+                <Link
+                    href={tableUrl(url, { sort: null, direction: null })}
+                    preserveScroll
+                    preserveState
+                    className="inline-flex items-center gap-2 rounded-md border bg-background px-2.5 py-1 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                    <span>
+                        Sort by: {sortLabel},{' '}
+                        {sorting.direction === 'asc'
+                            ? 'ascending'
+                            : 'descending'}
+                    </span>
+                    <span className="sr-only">Clear sort</span>
+                    <X
+                        className="size-3.5 text-muted-foreground"
+                        aria-hidden="true"
+                    />
+                </Link>
+            )}
+            <Errors errors={errors} />
+        </form>
     );
 }
 
@@ -303,7 +279,10 @@ export function SortHeader({
     sorting: Sorting;
 }) {
     const { url } = usePage();
-    const active = sorting.sort === column.value;
+    const query = new URLSearchParams(url.split('?')[1]);
+    const active =
+        Boolean(query.get('sort') || query.get('direction')) &&
+        sorting.sort === column.value;
     const direction = active && sorting.direction === 'asc' ? 'desc' : 'asc';
     const Icon = active
         ? sorting.direction === 'asc'
