@@ -73,6 +73,7 @@ class InventoryController
 
         return Inertia::render('inventory/posting', [
             ...$options->posting(), 'actions' => $actions, 'count' => $count,
+            'today' => now(config()->string('app.business_timezone'))->toDateString(),
         ]);
     }
 
@@ -85,6 +86,7 @@ class InventoryController
             'location_id' => ['required', 'integer', 'min:1'],
             'quantity' => ['required', 'string', 'max:22'],
             'reason' => ['required', 'string', 'max:500'],
+            'effective_date' => ['nullable', 'date_format:Y-m-d'],
             'revision' => ['required_if:kind,count', 'integer', 'min:0'],
         ]);
         $actor = $request->user();
@@ -93,13 +95,14 @@ class InventoryController
         $location = (int) $data['location_id'];
         $quantity = $data['quantity'];
         $reason = $data['reason'];
+        $effectiveDate = $data['effective_date'] ?? null;
 
         match ($data['kind']) {
-            'receive' => $stock->receive($actor, $key, $product, $location, $quantity, $reason),
-            'dispatch' => $stock->dispatch($actor, $key, $product, $location, $quantity, $reason),
-            'adjust' => $stock->adjust($actor, $key, $product, $location, $quantity, $reason),
-            'reserve' => $reservations->reserve($actor, $key, $product, $location, $quantity, $reason),
-            'count' => $stock->count($actor, $key, $product, $location, (int) $data['revision'], $quantity, $reason),
+            'receive' => $stock->receive($actor, $key, $product, $location, $quantity, $reason, $effectiveDate),
+            'dispatch' => $stock->dispatch($actor, $key, $product, $location, $quantity, $reason, $effectiveDate),
+            'adjust' => $stock->adjust($actor, $key, $product, $location, $quantity, $reason, $effectiveDate),
+            'reserve' => $reservations->reserve($actor, $key, $product, $location, $quantity, $reason, $effectiveDate),
+            'count' => $stock->count($actor, $key, $product, $location, (int) $data['revision'], $quantity, $reason, $effectiveDate),
             default => abort(422),
         };
 
@@ -112,6 +115,8 @@ class InventoryController
         $filters = $request->validate([
             'product' => ['nullable', 'integer', 'min:1'],
             'location' => ['nullable', 'integer', 'min:1'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'through' => ['nullable', 'date_format:Y-m-d', ...($request->filled('from') ? ['after_or_equal:from'] : [])],
         ]);
 
         return Inertia::render('inventory/history', [
@@ -124,11 +129,13 @@ class InventoryController
                 ->leftJoin('stock_movements as correction', 'correction.corrects_movement_id', '=', 'movement.id')
                 ->when($filters['product'] ?? null, fn ($query, $id) => $query->where('movement.product_id', $id))
                 ->when($filters['location'] ?? null, fn ($query, $id) => $query->where('movement.location_id', $id))
-                ->select('movement.*', 'correction.id as correction_id', 'operation.kind', 'operation.origin_type', 'operation.origin_id', 'operation.reason', 'operation.posted_at', 'products.sku', 'locations.code as location_code', 'warehouses.code as warehouse_code', 'users.name as actor_name')
+                ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('operation.effective_date', '>=', $date))
+                ->when($filters['through'] ?? null, fn ($query, $date) => $query->where('operation.effective_date', '<=', $date))
+                ->select('movement.*', 'correction.id as correction_id', 'operation.kind', 'operation.origin_type', 'operation.origin_id', 'operation.reason', 'operation.posted_at', 'operation.effective_date', 'products.sku', 'locations.code as location_code', 'warehouses.code as warehouse_code', 'users.name as actor_name')
                 ->selectRaw('(products.archived_at is null and locations.archived_at is null and warehouses.archived_at is null and not locations.is_transit) as correctable')
-                ->orderByDesc('operation.posted_at')->orderByDesc('movement.id')
+                ->orderByDesc('operation.effective_date')->orderByDesc('operation.posted_at')->orderByDesc('movement.id')
                 ->paginate($this->perPage($request))->withQueryString(),
-            'filtered' => isset($filters['product']) || isset($filters['location']),
+            'filters' => $filters,
             'canCorrect' => $request->user()->can([Capability::ReconcileStock->value, Capability::AdjustStock->value]),
         ]);
     }

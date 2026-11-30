@@ -1,6 +1,6 @@
-import { Link } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Field, Pages } from '@/features/identity/admin-controls';
+import { Errors, Field, Pages } from '@/features/identity/admin-controls';
 import type { Page } from '@/features/identity/admin-controls';
 import {
     InventoryFrame,
@@ -18,6 +18,7 @@ type Movement = {
     warehouse_code: string;
     location_code: string;
     posted_at: string;
+    effective_date: string;
     on_hand_delta: string;
     reserved_delta: string;
     kind: string;
@@ -33,26 +34,88 @@ type Movement = {
 export default function History({
     movements,
     canCorrect,
-    filtered,
+    filters,
 }: {
     movements: Page<Movement>;
     canCorrect: boolean;
-    filtered: boolean;
+    filters: {
+        product?: number;
+        location?: number;
+        from?: string;
+        through?: string;
+    };
 }) {
     return (
         <InventoryFrame
             title="Movement history"
             action={
-                filtered && (
+                (filters.product || filters.location) && (
                     <Button asChild variant="outline">
                         <Link href={history()}>Show all movements</Link>
                     </Button>
                 )
             }
         >
+            <Form
+                {...history.form()}
+                key={`${filters.product ?? ''}/${filters.location ?? ''}/${filters.from ?? ''}/${filters.through ?? ''}`}
+                className="space-y-3 rounded-lg border bg-card p-4"
+            >
+                {({ errors, processing }) => (
+                    <>
+                        {filters.product && (
+                            <input
+                                type="hidden"
+                                name="product"
+                                value={filters.product}
+                            />
+                        )}
+                        {filters.location && (
+                            <input
+                                type="hidden"
+                                name="location"
+                                value={filters.location}
+                            />
+                        )}
+                        <div className="flex flex-wrap items-end gap-3">
+                            <Field
+                                label="Stock date from"
+                                name="from"
+                                type="date"
+                                defaultValue={filters.from}
+                            />
+                            <Field
+                                label="Stock date through"
+                                name="through"
+                                type="date"
+                                defaultValue={filters.through}
+                            />
+                            <Button type="submit" disabled={processing}>
+                                Apply dates
+                            </Button>
+                            {(filters.from || filters.through) && (
+                                <Button asChild variant="outline">
+                                    <Link
+                                        href={history({
+                                            query: {
+                                                product: filters.product,
+                                                location: filters.location,
+                                            },
+                                        })}
+                                    >
+                                        Clear dates
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
+                        <Errors errors={errors} />
+                    </>
+                )}
+            </Form>
             <div className="overflow-hidden rounded-lg border bg-card">
                 <InventoryTable
                     headings={[
+                        'Stock date',
                         'Operation',
                         'Stock',
                         'On-hand change',
@@ -68,6 +131,11 @@ export default function History({
                 >
                     {movements.data.map((movement) => (
                         <tr key={movement.id}>
+                            <td className="whitespace-nowrap">
+                                <time dateTime={movement.effective_date}>
+                                    {movement.effective_date}
+                                </time>
+                            </td>
                             <td>
                                 <p className="font-medium capitalize">
                                     {movement.kind.replaceAll('_', ' ')} #

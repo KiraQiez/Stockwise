@@ -14,6 +14,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use stdClass;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -27,15 +28,28 @@ final class StockPosting
      * @param  array<string, mixed>  $payload
      * @param  Closure(int): list<int>  $post
      */
-    public function run(User $actor, array $capabilities, string $key, string $kind, string $origin, ?int $originId, ?string $reason, array $payload, Closure $post): int
+    public function run(User $actor, array $capabilities, string $key, string $kind, string $origin, ?int $originId, ?string $reason, array $payload, Closure $post, ?string $effectiveDate = null): int
     {
-        return DB::transaction(function () use ($actor, $capabilities, $key, $kind, $origin, $originId, $reason, $payload, $post): int {
+        return DB::transaction(function () use ($actor, $capabilities, $key, $kind, $origin, $originId, $reason, $payload, $post, $effectiveDate): int {
             $current = User::query()->findOrFail($actor->id);
             foreach ($capabilities as $capability) {
                 Gate::forUser($current)->authorize($capability->value);
             }
 
-            $fingerprint = hash('sha256', json_encode([$current->id, $kind, $origin, $originId, $reason, $payload], JSON_THROW_ON_ERROR));
+            $today = now(config()->string('app.business_timezone'))->toDateString();
+            if ($effectiveDate !== null) {
+                Validator::validate(
+                    ['effective_date' => $effectiveDate],
+                    ['effective_date' => ['date_format:Y-m-d', 'before_or_equal:'.$today]],
+                );
+            }
+
+            $identity = [$current->id, $kind, $origin, $originId, $reason, $payload];
+            if ($effectiveDate !== null) {
+                $identity[] = $effectiveDate;
+            }
+
+            $fingerprint = hash('sha256', json_encode($identity, JSON_THROW_ON_ERROR));
             $inserted = DB::table('stock_operations')->insertOrIgnore([
                 'operation_key' => $key,
                 'kind' => $kind,
@@ -44,6 +58,7 @@ final class StockPosting
                 'origin_type' => $origin,
                 'origin_id' => $originId,
                 'reason' => $reason,
+                'effective_date' => $effectiveDate ?? $today,
             ]);
             $operation = DB::table('stock_operations')->where('operation_key', $key)->lockForUpdate()->firstOrFail();
 

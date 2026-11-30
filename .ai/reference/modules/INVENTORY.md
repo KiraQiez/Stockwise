@@ -25,6 +25,8 @@ Inventory owns stock availability, posting, traceability, thresholds, and reconc
 
 Available equals on-hand less reserved at a physical location. Transit is tracked separately and the destination sees availability only after receipt. Reject quantities above availability or outstanding amounts, invalid locations, negative balances, and adjustments that invalidate reservations. Cancel draft transfers directly. Resolve dispatched quantities via receipt, return, or loss and close only when all dispatched quantities are accounted for.
 
+Post Stock records a stock date, defaulted from the business time zone configured by `APP_BUSINESS_TIMEZONE`. The date can be today or earlier and is used to order and filter movement history. Balances update when the operation posts, and the original posting timestamp remains available for audit.
+
 For reconciliation, compare on-hand to the sum of physical movement deltas, reserved to both reserved movement deltas and open reservations, and transit to transfer quantities outstanding. Review discrepancies with their operation and source references before posting a correction.
 
 ## Acceptance tests

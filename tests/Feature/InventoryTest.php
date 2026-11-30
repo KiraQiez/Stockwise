@@ -11,6 +11,7 @@ use App\Modules\Inventory\Actions\ManageTransfers;
 use App\Modules\Inventory\Queries\ReconcileInventory;
 use App\Modules\Warehouse\Actions\ManageWarehouses;
 use App\Modules\Warehouse\Models\StorageLocation;
+use Carbon\CarbonImmutable;
 use Database\Seeders\IdentityPermissionsSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -192,4 +193,35 @@ test('inventory screens and writes honor capabilities and expose reconciliation 
     $this->post(route('inventory.threshold'), ['product_id' => $product->id, 'minimum' => '7', 'warehouse_id' => 'all'])->assertSessionHasNoErrors();
     $this->get(route('inventory.reconciliation'))->assertInertia(fn (AssertableInertia $page) => $page
         ->where('discrepancies.total', 0)->where('thresholds.data.0.is_low', true)->where('thresholds.data.0.available', '6.000000'));
+});
+
+test('stock dates default to the business day and historical dates filter the movement ledger', function () {
+    config(['app.business_timezone' => 'Asia/Kuala_Lumpur']);
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 17:00:00', 'UTC'));
+    [$actor, $product, $source] = stockFixture();
+    $input = [
+        'kind' => 'receive', 'operation_key' => stockKey(), 'product_id' => $product->id,
+        'location_id' => $source->id, 'quantity' => '6', 'reason' => 'Late entry',
+    ];
+
+    $this->actingAs($actor)->get(route('inventory.posting'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('today', '2026-12-01'));
+    $this->post(route('inventory.store'), [...$input, 'effective_date' => '2026-12-02'])->assertSessionHasErrors('effective_date');
+    $this->post(route('inventory.store'), [...$input, 'effective_date' => '2026-11-29'])->assertRedirect(route('inventory.index'));
+    $this->post(route('inventory.store'), [...$input, 'effective_date' => '2026-11-29'])->assertRedirect(route('inventory.index'));
+    $this->post(route('inventory.store'), [...$input, 'effective_date' => '2026-11-28'])->assertConflict();
+    $this->post(route('inventory.store'), [...$input, 'operation_key' => stockKey(), 'reason' => 'Current day'])->assertRedirect(route('inventory.index'));
+
+    $operation = DB::table('stock_operations')->where('operation_key', $input['operation_key'])->firstOrFail();
+    expect($operation->effective_date)->toBe('2026-11-29')
+        ->and(substr($operation->posted_at, 0, 10))->not->toBe($operation->effective_date)
+        ->and(stockBalance($product->id, $source->id)->on_hand)->toBe('12.000000');
+    $this->assertDatabaseHas('stock_operations', ['reason' => 'Current day', 'effective_date' => '2026-12-01']);
+    $this->get(route('inventory.history', ['product' => $product->id, 'from' => '2026-11-29', 'through' => '2026-11-29']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('movements.data', 1)
+            ->where('movements.data.0.effective_date', '2026-11-29')
+            ->where('movements.data.0.reason', 'Late entry'));
+    $this->getJson(route('inventory.history', ['from' => '2026-12-01', 'through' => '2026-11-29']))
+        ->assertUnprocessable()->assertJsonValidationErrors('through');
 });

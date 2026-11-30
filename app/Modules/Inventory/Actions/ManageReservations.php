@@ -11,7 +11,7 @@ final class ManageReservations
 {
     public function __construct(private StockPosting $posting) {}
 
-    public function reserve(User $actor, string $key, int $product, int $location, string $quantity, string $reason): int
+    public function reserve(User $actor, string $key, int $product, int $location, string $quantity, string $reason, ?string $effectiveDate = null): int
     {
         $quantity = $this->posting->quantity($quantity);
 
@@ -26,7 +26,7 @@ final class ManageReservations
             DB::table('stock_operations')->where('id', $operation)->update(['origin_id' => $id]);
 
             return [$this->posting->move($operation, $level, '0', $quantity)];
-        });
+        }, effectiveDate: $effectiveDate);
     }
 
     public function release(User $actor, string $key, int $id, string $quantity, string $reason): int

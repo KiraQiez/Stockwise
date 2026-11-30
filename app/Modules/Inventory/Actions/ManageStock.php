@@ -16,22 +16,22 @@ final class ManageStock
 {
     public function __construct(private StockPosting $posting, private RecordAudit $audit) {}
 
-    public function receive(User $actor, string $key, int $product, int $location, string $quantity, string $reason): int
+    public function receive(User $actor, string $key, int $product, int $location, string $quantity, string $reason, ?string $effectiveDate = null): int
     {
-        return $this->physical($actor, $key, 'receive', Capability::ReceiveStock, $product, $location, $quantity, $reason);
+        return $this->physical($actor, $key, 'receive', Capability::ReceiveStock, $product, $location, $quantity, $reason, $effectiveDate);
     }
 
-    public function dispatch(User $actor, string $key, int $product, int $location, string $quantity, string $reason): int
+    public function dispatch(User $actor, string $key, int $product, int $location, string $quantity, string $reason, ?string $effectiveDate = null): int
     {
-        return $this->physical($actor, $key, 'dispatch', Capability::DispatchStock, $product, $location, $quantity, $reason);
+        return $this->physical($actor, $key, 'dispatch', Capability::DispatchStock, $product, $location, $quantity, $reason, $effectiveDate);
     }
 
-    public function adjust(User $actor, string $key, int $product, int $location, string $delta, string $reason): int
+    public function adjust(User $actor, string $key, int $product, int $location, string $delta, string $reason, ?string $effectiveDate = null): int
     {
-        return $this->physical($actor, $key, 'adjust', Capability::AdjustStock, $product, $location, $delta, $reason);
+        return $this->physical($actor, $key, 'adjust', Capability::AdjustStock, $product, $location, $delta, $reason, $effectiveDate);
     }
 
-    public function count(User $actor, string $key, int $product, int $location, int $revision, string $quantity, string $reason): int
+    public function count(User $actor, string $key, int $product, int $location, int $revision, string $quantity, string $reason, ?string $effectiveDate = null): int
     {
         $quantity = $this->posting->quantity($quantity, allowZero: true);
 
@@ -51,7 +51,7 @@ final class ManageStock
             }
 
             return [$this->posting->move($operation, $level, $delta)];
-        });
+        }, effectiveDate: $effectiveDate);
     }
 
     public function correct(User $actor, string $key, int $movementId, string $reason): int
@@ -96,7 +96,7 @@ final class ManageStock
         }, attempts: 3);
     }
 
-    private function physical(User $actor, string $key, string $kind, Capability $capability, int $product, int $location, string $quantity, string $reason): int
+    private function physical(User $actor, string $key, string $kind, Capability $capability, int $product, int $location, string $quantity, string $reason, ?string $effectiveDate = null): int
     {
         $quantity = $this->posting->quantity($quantity, allowNegative: $kind === 'adjust');
 
@@ -107,6 +107,6 @@ final class ManageStock
             $level = $this->posting->level($product, $location);
 
             return [$this->posting->move($operation, $level, $kind === 'dispatch' ? '-'.$quantity : $quantity)];
-        });
+        }, effectiveDate: $effectiveDate);
     }
 }

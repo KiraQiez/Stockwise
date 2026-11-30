@@ -99,12 +99,14 @@ export function OperationForm({
     action,
     errorBag,
     submit,
+    disabled = false,
     confirmation,
     children,
 }: {
     action: { url: string; method: 'post' };
     errorBag?: string;
     submit: string;
+    disabled?: boolean;
     confirmation?: string;
     children?: ReactNode;
 }) {
@@ -126,7 +128,7 @@ export function OperationForm({
                     <input type="hidden" name="operation_key" value={key} />
                     {children}
                     <Errors errors={errors} />
-                    <Button type="submit" disabled={processing}>
+                    <Button type="submit" disabled={processing || disabled}>
                         {submit}
                     </Button>
                 </>
