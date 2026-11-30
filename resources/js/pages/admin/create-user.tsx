@@ -1,16 +1,9 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import DemoModeNotice from '@/components/demo-mode-notice';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Field } from '@/features/identity/admin-controls';
 import type { RoleOption } from '@/features/identity/admin-controls';
+import UserRoleSelect from '@/features/identity/user-role-select';
 import { index, store } from '@/routes/admin/users';
 
 export default function CreateUser({ roles }: { roles: RoleOption[] }) {
@@ -74,51 +67,11 @@ export default function CreateUser({ roles }: { roles: RoleOption[] }) {
                                 >
                                     Access
                                 </h2>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="create-user-role">
-                                        Role
-                                    </Label>
-                                    <Select
-                                        name="role_id"
-                                        disabled={!hasRoles}
-                                        required
-                                    >
-                                        <SelectTrigger
-                                            id="create-user-role"
-                                            className="w-full bg-background"
-                                            aria-describedby="create-user-role-description"
-                                        >
-                                            <SelectValue
-                                                placeholder={
-                                                    hasRoles
-                                                        ? 'Select a role'
-                                                        : 'No roles available'
-                                                }
-                                            />
-                                        </SelectTrigger>
-                                        <SelectContent
-                                            align="start"
-                                            avoidCollisions
-                                            collisionPadding={12}
-                                        >
-                                            {roles.map((role) => (
-                                                <SelectItem
-                                                    key={role.id}
-                                                    value={String(role.id)}
-                                                >
-                                                    {role.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <p
-                                        id="create-user-role-description"
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        The selected role determines this user’s
-                                        permissions.
-                                    </p>
-                                </div>
+                                <UserRoleSelect
+                                    roles={roles}
+                                    name="role_id"
+                                    required
+                                />
                             </fieldset>
                         </div>
 

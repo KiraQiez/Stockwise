@@ -1,8 +1,10 @@
 import { Form, Head, Link, useForm } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Errors, Field } from '@/features/identity/admin-controls';
 import type { Account, RoleOption } from '@/features/identity/admin-controls';
+import UserRoleSelect from '@/features/identity/user-role-select';
 import { index, resetPassword, status, update } from '@/routes/admin/users';
 import { update as updateRoles } from '@/routes/admin/users/roles';
 
@@ -22,26 +24,30 @@ export default function User({ account, can, roles }: Props) {
 
     function saveRoles(event: FormEvent) {
         event.preventDefault();
-        grants.submit(updateRoles(account.id));
+        if (grants.data.role_ids.length === 1) {
+            grants.submit(updateRoles(account.id));
+        }
     }
 
     return (
         <div className="space-y-6 p-4 sm:p-6">
             <Head title={can.update ? `Edit ${account.name}` : account.name} />
-            <Link
-                href={index()}
-                className="text-sm underline underline-offset-4"
-            >
-                All users
-            </Link>
-            <header>
-                <h1 className="text-2xl font-semibold">
-                    {can.update ? `Edit ${account.name}` : account.name}
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                    {account.email} ·{' '}
-                    <span className="capitalize">{account.status}</span>
-                </p>
+            <header className="flex items-start justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-semibold">
+                        {can.update ? `Edit ${account.name}` : account.name}
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                        {account.email} ·{' '}
+                        <span className="capitalize">{account.status}</span>
+                    </p>
+                </div>
+                <Button variant="outline" asChild>
+                    <Link href={index()}>
+                        <ArrowLeft aria-hidden="true" />
+                        Back to users
+                    </Link>
+                </Button>
             </header>
             <div className="grid divide-y overflow-hidden rounded-lg border bg-card lg:grid-cols-[3fr_2fr] lg:divide-x lg:divide-y-0">
                 <section
@@ -70,19 +76,21 @@ export default function User({ account, can, roles }: Props) {
                                         value={account.email.split('@')[0]}
                                         readOnly
                                     />
-                                    <div className="sm:col-span-2">
-                                        <Field
-                                            label="Email address"
-                                            name="email"
-                                            type="email"
-                                            defaultValue={account.email}
-                                            readOnly={
-                                                !can.update ||
-                                                account.demo_email
-                                            }
-                                            required
-                                        />
-                                    </div>
+                                    <Field
+                                        label="User ID"
+                                        value={account.id}
+                                        disabled
+                                    />
+                                    <Field
+                                        label="Email address"
+                                        name="email"
+                                        type="email"
+                                        defaultValue={account.email}
+                                        readOnly={
+                                            !can.update || account.demo_email
+                                        }
+                                        required
+                                    />
                                 </div>
                                 {can.update && (
                                     <>
@@ -103,44 +111,36 @@ export default function User({ account, can, roles }: Props) {
                     <h2 className="font-semibold">Access</h2>
                     {can.assign ? (
                         <form onSubmit={saveRoles} className="space-y-3">
-                            <fieldset className="grid gap-2 sm:grid-cols-2">
-                                <legend className="sr-only">
-                                    Assigned roles
-                                </legend>
-                                {roles.map((role) => (
-                                    <label
-                                        key={role.id}
-                                        className="flex items-center gap-2 rounded-md border bg-background px-3 py-2.5 text-sm"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={grants.data.role_ids.includes(
-                                                role.id,
-                                            )}
-                                            onChange={(event) =>
-                                                grants.setData(
-                                                    'role_ids',
-                                                    event.target.checked
-                                                        ? [
-                                                              ...grants.data
-                                                                  .role_ids,
-                                                              role.id,
-                                                          ]
-                                                        : grants.data.role_ids.filter(
-                                                              (id) =>
-                                                                  id !==
-                                                                  role.id,
-                                                          ),
-                                                )
-                                            }
-                                        />
-                                        {role.name}
-                                    </label>
-                                ))}
-                            </fieldset>
+                            <UserRoleSelect
+                                roles={roles}
+                                value={
+                                    grants.data.role_ids.length === 1
+                                        ? String(grants.data.role_ids[0])
+                                        : ''
+                                }
+                                onValueChange={(role) =>
+                                    grants.setData('role_ids', [Number(role)])
+                                }
+                            />
+                            {account.roles.length > 1 && (
+                                <p className="text-sm text-muted-foreground">
+                                    Current roles:{' '}
+                                    {account.roles
+                                        .map((role) => role.name)
+                                        .join(', ')}
+                                    . Saving one role replaces these
+                                    assignments.
+                                </p>
+                            )}
                             <Errors errors={grants.errors} />
-                            <Button type="submit" disabled={grants.processing}>
-                                Save roles
+                            <Button
+                                type="submit"
+                                disabled={
+                                    grants.processing ||
+                                    grants.data.role_ids.length !== 1
+                                }
+                            >
+                                Save role
                             </Button>
                         </form>
                     ) : (
