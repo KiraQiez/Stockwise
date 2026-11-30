@@ -1,19 +1,35 @@
 import { Head, Link } from '@inertiajs/react';
-import { Pages } from '@/features/identity/admin-controls';
+import {
+    Field,
+    Pages,
+    SortHeader,
+    TableFilters,
+} from '@/features/identity/admin-controls';
 import type {
     ManagedRole,
     Page,
     PermissionOption,
+    Sorting,
 } from '@/features/identity/admin-controls';
 import RoleForm from '@/features/identity/role-form';
-import { show } from '@/routes/admin/roles';
+import { index, show } from '@/routes/admin/roles';
+
+const columns = [
+    { value: 'name', label: 'Role' },
+    { value: 'description', label: 'Description' },
+    { value: 'users_count', label: 'Members' },
+];
 
 export default function Roles({
     roles,
+    filters,
+    sorting,
     canCreate,
     permissions,
 }: {
     roles: Page<ManagedRole & { users_count: number }>;
+    filters: { search?: string };
+    sorting: Sorting;
     permissions: PermissionOption[];
     canCreate: boolean;
 }) {
@@ -31,19 +47,36 @@ export default function Roles({
                     </div>
                 </details>
             )}
+            <TableFilters
+                action={index.url()}
+                perPage={roles.per_page}
+                sorting={sorting}
+                sortOptions={columns}
+            >
+                <Field
+                    label="Search roles"
+                    name="search"
+                    defaultValue={filters.search}
+                    placeholder="Name or description"
+                />
+            </TableFilters>
             <div className="overflow-hidden rounded-lg border">
                 {roles.data.length === 0 ? (
                     <p className="p-3 text-sm text-muted-foreground">
-                        No roles have been configured.
+                        No roles match these filters.
                     </p>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead className="border-b bg-muted/50">
                                 <tr>
-                                    <th className="p-3">Role</th>
-                                    <th className="p-3">Description</th>
-                                    <th className="p-3">Members</th>
+                                    {columns.map((column) => (
+                                        <SortHeader
+                                            key={column.value}
+                                            column={column}
+                                            sorting={sorting}
+                                        />
+                                    ))}
                                 </tr>
                             </thead>
                             <tbody>

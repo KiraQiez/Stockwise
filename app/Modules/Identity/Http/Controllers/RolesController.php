@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Http\Controllers;
 
 use App\Concerns\ResolvesPerPage;
+use App\Http\TableQuery;
 use App\Models\User;
 use App\Modules\Identity\Actions\IdentityChanges;
 use App\Modules\Identity\Actions\ManageRoles;
@@ -24,9 +25,19 @@ class RolesController
     {
         Gate::authorize(Capability::ViewRoles->value);
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            ...TableQuery::rules(['name', 'description', 'users_count']),
+        ]);
+        $table = new TableQuery($filters, 'name');
+
         return Inertia::render('admin/roles', [
             'roles' => Role::query()->where('guard_name', 'web')->select('id', 'name', 'description', 'is_system')
-                ->withCount('users')->orderBy('name')->orderBy('id')->paginate($this->perPage($request))->onEachSide(1)->withQueryString(),
+                ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereAny(['name', 'description'], 'ilike', '%'.$search.'%'))
+                ->withCount('users')->orderBy($table->sort, $table->direction)->orderBy('id')
+                ->paginate($this->perPage($request))->onEachSide(1)->withQueryString(),
+            'filters' => $filters,
+            'sorting' => $table->sorting(),
             'permissions' => $this->permissionOptions($request->user()),
             'canCreate' => $request->user()->can(Capability::CreateRoles->value),
         ]);
@@ -40,6 +51,12 @@ class RolesController
         $editable = $role->name !== Role::SUPER_ADMIN && ! $actor->hasRole($role)
             && $changes->canManageGrants($actor, $role->permissions->pluck('name'));
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            ...TableQuery::rules(['name', 'email', 'status']),
+        ]);
+        $table = new TableQuery($filters, 'name');
+
         return Inertia::render('admin/role', [
             'role' => [
                 ...$role->only('id', 'name', 'description', 'is_system'),
@@ -48,7 +65,12 @@ class RolesController
                     ->pluck('id')->values(),
             ],
             'permissions' => $this->permissionOptions($actor),
-            'members' => $role->users()->orderBy('users.name')->orderBy('users.id')->paginate($this->perPage($request), ['users.id', 'users.name', 'users.email', 'users.status'])->onEachSide(1)->withQueryString(),
+            'members' => $role->users()
+                ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereAny(['users.name', 'users.email'], 'ilike', '%'.$search.'%'))
+                ->orderBy('users.'.$table->sort, $table->direction)->orderBy('users.id')
+                ->paginate($this->perPage($request), ['users.id', 'users.name', 'users.email', 'users.status'])->onEachSide(1)->withQueryString(),
+            'filters' => $filters,
+            'sorting' => $table->sorting(),
             'canUpdate' => $editable && $actor->can(Capability::UpdateRoles->value),
             'canDelete' => $editable && ! $role->is_system && ! $role->users()->exists() && $actor->can(Capability::DeleteRoles->value),
         ]);

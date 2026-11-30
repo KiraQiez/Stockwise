@@ -3,6 +3,7 @@
 namespace App\Modules\Audit\Http\Controllers;
 
 use App\Concerns\ResolvesPerPage;
+use App\Http\TableQuery;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Identity\Capability;
 use Illuminate\Http\Request;
@@ -27,7 +28,10 @@ class AuditController
             'subject' => ['nullable', 'integer', 'min:1'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'through' => ['nullable', 'date_format:Y-m-d'],
+            ...TableQuery::rules(['occurred_at', 'action', 'actor_id', 'subject_id']),
         ]);
+
+        $table = new TableQuery($filters, 'occurred_at', 'desc');
 
         $records = DB::table('audit_records')
             ->leftJoin('users as actors', 'actors.id', '=', 'audit_records.actor_id')
@@ -38,7 +42,8 @@ class AuditController
             ->when($filters['subject'] ?? null, fn ($query, $subject) => $query->where('subject_id', $subject))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('occurred_at', '>=', $from))
             ->when($filters['through'] ?? null, fn ($query, $through) => $query->whereDate('occurred_at', '<=', $through))
-            ->orderByDesc('occurred_at')->orderByDesc('audit_records.id')->paginate($this->perPage($request))->onEachSide(1)->withQueryString()
+            ->orderBy('audit_records.'.$table->sort, $table->direction)->orderByDesc('audit_records.id')
+            ->paginate($this->perPage($request))->onEachSide(1)->withQueryString()
             ->through(function ($record) {
                 $record->details = json_decode($record->details, true, flags: JSON_THROW_ON_ERROR);
                 $record->occurred_at = Carbon::parse($record->occurred_at)->toIso8601String();
@@ -49,6 +54,7 @@ class AuditController
         return Inertia::render('admin/audit', [
             'records' => $records,
             'filters' => $filters,
+            'sorting' => $table->sorting(),
             'actions' => array_column(AuditEvent::cases(), 'value'),
         ]);
     }

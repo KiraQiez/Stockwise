@@ -1,10 +1,26 @@
-import { Link, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useId } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
+import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
+    ChevronLeft,
+    ChevronRight,
+    SlidersHorizontal,
+} from 'lucide-react';
+import { useId, useState } from 'react';
+import type { ComponentProps, FormEvent, ReactNode } from 'react';
+import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 export type PageLink = {
     url: string | null;
@@ -45,46 +61,276 @@ export type ManagedRole = RoleOption & {
     is_system: boolean;
 };
 
-export const selectClass =
-    'h-9 rounded-md border border-input bg-background px-3 text-sm';
+type SelectOption = { value: string; label: string };
 
-export const perPageOptions = [10, 25, 50, 100];
+export type Sorting = { sort: string; direction: 'asc' | 'desc' };
 
-function changePerPage(perPage: string) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('per_page', perPage);
-    url.searchParams.delete('page');
-    router.get(url.toString(), {}, { preserveScroll: true });
+const allOption = '__all__';
+const perPageOptions = [10, 25, 50, 100];
+
+export function FilterSelect({
+    label,
+    options,
+    allLabel,
+    compact = false,
+    ...props
+}: Pick<
+    ComponentProps<typeof Select>,
+    'name' | 'value' | 'defaultValue' | 'onValueChange'
+> & {
+    label: string;
+    options: SelectOption[];
+    allLabel?: string;
+    compact?: boolean;
+}) {
+    const id = useId();
+
+    return (
+        <div
+            className={cn(
+                compact ? 'flex items-center gap-2' : 'grid min-w-0 gap-2',
+            )}
+        >
+            <Label
+                htmlFor={id}
+                className={cn(
+                    compact && 'whitespace-nowrap text-muted-foreground',
+                )}
+            >
+                {label}
+            </Label>
+            <Select
+                {...props}
+                defaultValue={
+                    props.defaultValue ?? (allLabel ? allOption : undefined)
+                }
+            >
+                <SelectTrigger
+                    id={id}
+                    size={compact ? 'sm' : 'default'}
+                    className={cn(
+                        'min-w-0 bg-background',
+                        !compact && 'w-full',
+                    )}
+                >
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent
+                    align="start"
+                    avoidCollisions
+                    collisionPadding={12}
+                >
+                    {allLabel && (
+                        <SelectItem value={allOption}>{allLabel}</SelectItem>
+                    )}
+                    {options.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+    );
+}
+
+function tableUrl(url: string, query: Record<string, string>) {
+    const [path, search] = url.split('?');
+    const params = new URLSearchParams(search);
+    params.delete('page');
+
+    for (const [key, value] of Object.entries(query)) {
+        params.set(key, value);
+    }
+
+    const suffix = params.toString();
+
+    return suffix ? `${path}?${suffix}` : path;
+}
+
+export function TableFilters({
+    action,
+    perPage,
+    sorting,
+    sortOptions,
+    children,
+}: {
+    action: string;
+    perPage: number;
+    sorting: Sorting;
+    sortOptions: SelectOption[];
+    children: ReactNode;
+}) {
+    const { url } = usePage();
+    const [revision, setRevision] = useState(0);
+    const [processing, setProcessing] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const clearUrl =
+        perPage === 10
+            ? action
+            : tableUrl(action, { per_page: String(perPage) });
+
+    function applyFilters(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        const query: Record<string, string> = {};
+
+        for (const [key, value] of new FormData(event.currentTarget)) {
+            if (
+                typeof value === 'string' &&
+                value !== '' &&
+                value !== allOption
+            ) {
+                query[key] = value;
+            }
+        }
+
+        setErrors({});
+        router.get(action, query, {
+            preserveScroll: true,
+            errorBag: 'tableFilters',
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
+            onError: (fieldErrors) => setErrors(fieldErrors),
+        });
+    }
+
+    function clearFilters() {
+        setErrors({});
+        if (url === clearUrl) {
+            setRevision((value) => value + 1);
+            return;
+        }
+
+        router.get(clearUrl, {}, { preserveScroll: true });
+    }
+
+    return (
+        <form
+            key={`${url}:${revision}`}
+            action={action}
+            method="get"
+            onSubmit={applyFilters}
+            className="space-y-4 rounded-lg border bg-muted/25 p-4"
+        >
+            <div className="flex items-center gap-2 text-sm font-semibold">
+                <SlidersHorizontal
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                />
+                Filters
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                {children}
+                <FilterSelect
+                    name="sort"
+                    label="Sort by"
+                    options={sortOptions}
+                    defaultValue={sorting.sort}
+                />
+                <FilterSelect
+                    name="direction"
+                    label="Sort direction"
+                    defaultValue={sorting.direction}
+                    options={[
+                        { value: 'asc', label: 'Ascending' },
+                        { value: 'desc', label: 'Descending' },
+                    ]}
+                />
+            </div>
+            {perPage !== 10 && (
+                <input name="per_page" type="hidden" value={perPage} />
+            )}
+            <div className="flex flex-wrap gap-2">
+                <Button type="submit" disabled={processing}>
+                    Apply filters
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={clearFilters}
+                    disabled={processing}
+                >
+                    Clear filters
+                </Button>
+            </div>
+            <Errors errors={errors} />
+        </form>
+    );
+}
+
+export function SortHeader({
+    column,
+    sorting,
+}: {
+    column: SelectOption;
+    sorting: Sorting;
+}) {
+    const { url } = usePage();
+    const active = sorting.sort === column.value;
+    const direction = active && sorting.direction === 'asc' ? 'desc' : 'asc';
+    const Icon = active
+        ? sorting.direction === 'asc'
+            ? ArrowUp
+            : ArrowDown
+        : ArrowUpDown;
+
+    return (
+        <th
+            scope="col"
+            aria-sort={
+                active
+                    ? sorting.direction === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                    : undefined
+            }
+            className="p-1.5"
+        >
+            <Button variant="ghost" size="sm" asChild>
+                <Link
+                    href={tableUrl(url, { sort: column.value, direction })}
+                    preserveScroll
+                >
+                    {column.label}
+                    <Icon
+                        className={cn(!active && 'text-muted-foreground')}
+                        aria-hidden="true"
+                    />
+                </Link>
+            </Button>
+        </th>
+    );
 }
 
 export function Pages({ page }: { page: Page<unknown> }) {
-    const perPageId = useId();
-
+    const { url } = usePage();
     const numbered = page.links.slice(1, -1);
 
     return (
         <div className="flex flex-col-reverse items-center gap-3 border-t bg-muted/30 px-3 py-3 text-sm sm:flex-row sm:justify-between">
             <div className="flex flex-wrap items-center justify-center gap-3 text-muted-foreground sm:justify-start">
                 <span>
-                    {page.total === 0
-                        ? 'Showing 0 of 0'
+                    {page.from === null
+                        ? `Showing 0 of ${page.total}`
                         : `Showing ${page.from}–${page.to} of ${page.total}`}
                 </span>
-                <label htmlFor={perPageId} className="flex items-center gap-2">
-                    Per page
-                    <select
-                        id={perPageId}
-                        value={page.per_page}
-                        onChange={(event) => changePerPage(event.target.value)}
-                        className={selectClass + ' text-foreground'}
-                    >
-                        {perPageOptions.map((option) => (
-                            <option key={option} value={option}>
-                                {option}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                <FilterSelect
+                    label="Per page"
+                    compact
+                    value={String(page.per_page)}
+                    onValueChange={(perPage) =>
+                        router.get(
+                            tableUrl(url, { per_page: perPage }),
+                            {},
+                            { preserveScroll: true },
+                        )
+                    }
+                    options={perPageOptions.map((option) => ({
+                        value: String(option),
+                        label: String(option),
+                    }))}
+                />
             </div>
             <nav
                 aria-label="Pagination"
@@ -168,16 +414,7 @@ export function Field({
 }
 
 export function Errors({ errors }: { errors: Record<string, string> }) {
-    return (
-        Object.keys(errors).length > 0 && (
-            <ul
-                role="alert"
-                className="list-inside list-disc text-sm text-destructive"
-            >
-                {Object.entries(errors).map(([field, message]) => (
-                    <li key={field}>{message}</li>
-                ))}
-            </ul>
-        )
-    );
+    const messages = Object.values(errors);
+
+    return messages.length > 0 ? <AlertError errors={messages} /> : null;
 }

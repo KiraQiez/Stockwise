@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Http\Controllers;
 
 use App\Concerns\ProfileValidationRules;
 use App\Concerns\ResolvesPerPage;
+use App\Http\TableQuery;
 use App\Models\User;
 use App\Modules\Identity\AccountStatus;
 use App\Modules\Identity\Actions\IdentityChanges;
@@ -31,7 +32,10 @@ class UsersController
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(AccountStatus::class)],
             'role' => ['nullable', 'integer'],
+            ...TableQuery::rules(['name', 'email', 'status']),
         ]);
+
+        $table = new TableQuery($filters, 'name');
 
         return Inertia::render('admin/users', [
             'users' => User::query()->select('id', 'name', 'email', 'status', 'email_verified_at')
@@ -39,9 +43,11 @@ class UsersController
                 ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereAny(['name', 'email'], 'ilike', '%'.$search.'%'))
                 ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
                 ->when($filters['role'] ?? null, fn ($query, $role) => $query->whereHas('roles', fn ($query) => $query->whereKey($role)))
-                ->orderBy('name')->orderBy('id')->paginate($this->perPage($request))->onEachSide(1)->withQueryString(),
+                ->orderBy($table->sort, $table->direction)->orderBy('id')
+                ->paginate($this->perPage($request))->onEachSide(1)->withQueryString(),
             'roles' => $this->roles(),
             'filters' => $filters,
+            'sorting' => $table->sorting(),
         ]);
     }
 

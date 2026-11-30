@@ -167,3 +167,49 @@ test('user listings paginate ten per page by default and accept only supported p
 
     $this->get(route('admin.users.index', ['per_page' => 7]))->assertSessionHasErrors('per_page');
 });
+
+test('filtered users stay sorted across pages and reject unsupported sorting', function () {
+    $actor = demoIdentityUser('Administrator');
+    foreach (range(1, 15) as $number) {
+        User::factory()->create(['name' => sprintf('Inventory User %02d', $number)]);
+    }
+
+    $query = ['search' => 'Inventory User', 'sort' => 'name', 'direction' => 'desc'];
+
+    $this->actingAs($actor)->get(route('admin.users.index', $query))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('sorting', ['sort' => 'name', 'direction' => 'desc'])
+            ->where('users.data.0.name', 'Inventory User 15')
+            ->where('users.next_page_url', function (string $url) use ($query): bool {
+                parse_str(parse_url($url, PHP_URL_QUERY), $parameters);
+
+                return $parameters == [...$query, 'page' => '2'];
+            }));
+
+    $this->get(route('admin.users.index', [...$query, 'page' => 2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('users.from', 11)
+            ->where('users.to', 15)
+            ->where('users.data.0.name', 'Inventory User 05'));
+
+    $this->getJson(route('admin.users.index', ['sort' => 'id', 'direction' => 'sideways']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['sort', 'direction']);
+});
+
+test('roles can be sorted by member count and their assigned users can be filtered', function () {
+    $actor = demoIdentityUser('Administrator');
+    $role = Role::findByName('Warehouse Staff', 'web');
+    $member = User::factory()->create(['name' => 'Jordan Turner'])->assignRole($role);
+    demoIdentityUser($role);
+
+    $this->actingAs($actor)->get(route('admin.roles.index', ['sort' => 'users_count', 'direction' => 'desc']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('roles.data.0.id', $role->id)
+            ->where('roles.data.0.users_count', 2));
+
+    $this->get(route('admin.roles.show', ['role' => $role, 'search' => 'jordan', 'sort' => 'email']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('members.data', 1)
+            ->where('members.data.0.id', $member->id));
+});

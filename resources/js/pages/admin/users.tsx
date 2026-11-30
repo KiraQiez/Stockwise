@@ -1,26 +1,35 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
-    Errors,
     Field,
     Pages,
-    selectClass,
+    FilterSelect,
+    SortHeader,
+    TableFilters,
 } from '@/features/identity/admin-controls';
 import type {
     Account,
     AccountStatus,
     Page,
     RoleOption,
+    Sorting,
 } from '@/features/identity/admin-controls';
 import { Button } from '@/components/ui/button';
 import { index, show } from '@/routes/admin/users';
 
+const columns = [
+    { value: 'name', label: 'Name' },
+    { value: 'email', label: 'Email' },
+    { value: 'status', label: 'Status' },
+];
+
 type Props = {
     users: Page<Account>;
     roles: RoleOption[];
+    sorting: Sorting;
     filters: { search?: string; status?: AccountStatus; role?: number };
 };
 
-export default function Users({ users, roles, filters }: Props) {
+export default function Users({ users, roles, filters, sorting }: Props) {
     return (
         <div className="space-y-6 p-4 sm:p-6">
             <Head title="Users" />
@@ -42,49 +51,41 @@ export default function Users({ users, roles, filters }: Props) {
                     </p>
                 </div>
             </div>
-            <Form {...index.form()} className="flex flex-wrap items-end gap-3">
-                {({ errors }) => (
-                    <>
-                        <Field
-                            label="Search users"
-                            name="search"
-                            defaultValue={filters.search}
-                            placeholder="Name or email"
-                        />
-                        <label className="grid gap-2 text-sm">
-                            Status
-                            <select
-                                name="status"
-                                defaultValue={filters.status ?? ''}
-                                className={selectClass}
-                            >
-                                <option value="">All statuses</option>
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
-                            </select>
-                        </label>
-                        <label className="grid gap-2 text-sm">
-                            Role
-                            <select
-                                name="role"
-                                defaultValue={filters.role ?? ''}
-                                className={selectClass}
-                            >
-                                <option value="">All roles</option>
-                                {roles.map((role) => (
-                                    <option key={role.id} value={role.id}>
-                                        {role.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <Button type="submit" variant="outline">
-                            Filter
-                        </Button>
-                        <Errors errors={errors} />
-                    </>
-                )}
-            </Form>
+            <TableFilters
+                action={index.url()}
+                perPage={users.per_page}
+                sorting={sorting}
+                sortOptions={columns}
+            >
+                <Field
+                    label="Search users"
+                    name="search"
+                    defaultValue={filters.search}
+                    placeholder="Name or email"
+                />
+                <FilterSelect
+                    name="status"
+                    label="Status"
+                    allLabel="All statuses"
+                    defaultValue={filters.status}
+                    options={[
+                        { value: 'active', label: 'Active' },
+                        { value: 'inactive', label: 'Inactive' },
+                    ]}
+                />
+                <FilterSelect
+                    name="role"
+                    label="Role"
+                    allLabel="All roles"
+                    defaultValue={
+                        filters.role ? String(filters.role) : undefined
+                    }
+                    options={roles.map((role) => ({
+                        value: String(role.id),
+                        label: role.name,
+                    }))}
+                />
+            </TableFilters>
             <div className="overflow-hidden rounded-lg border">
                 {users.data.length === 0 ? (
                     <p className="p-3 text-sm text-muted-foreground">
@@ -95,10 +96,16 @@ export default function Users({ users, roles, filters }: Props) {
                         <table className="w-full text-left text-sm">
                             <thead className="border-b bg-muted/50">
                                 <tr>
-                                    <th className="p-3">Name</th>
-                                    <th className="p-3">Email</th>
-                                    <th className="p-3">Status</th>
-                                    <th className="p-3">Roles</th>
+                                    {columns.map((column) => (
+                                        <SortHeader
+                                            key={column.value}
+                                            column={column}
+                                            sorting={sorting}
+                                        />
+                                    ))}
+                                    <th scope="col" className="p-3">
+                                        Roles
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>

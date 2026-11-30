@@ -1,14 +1,27 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Errors, Pages } from '@/features/identity/admin-controls';
+import {
+    Errors,
+    Field,
+    Pages,
+    SortHeader,
+    TableFilters,
+} from '@/features/identity/admin-controls';
 import type {
     Account,
     ManagedRole,
     Page,
     PermissionOption,
+    Sorting,
 } from '@/features/identity/admin-controls';
 import RoleForm from '@/features/identity/role-form';
-import { destroy, index } from '@/routes/admin/roles';
+import { destroy, index, show } from '@/routes/admin/roles';
+
+const columns = [
+    { value: 'name', label: 'Name' },
+    { value: 'email', label: 'Email' },
+    { value: 'status', label: 'Status' },
+];
 
 type Member = Pick<Account, 'id' | 'name' | 'email' | 'status'>;
 
@@ -16,12 +29,16 @@ export default function Role({
     role,
     permissions,
     members,
+    filters,
+    sorting,
     canUpdate,
     canDelete,
 }: {
     role: ManagedRole & { permission_ids: number[] };
     permissions: PermissionOption[];
     members: Page<Member>;
+    filters: { search?: string };
+    sorting: Sorting;
     canUpdate: boolean;
     canDelete: boolean;
 }) {
@@ -54,26 +71,56 @@ export default function Role({
             />
             <section className="space-y-3 rounded-lg border p-4">
                 <h2 className="font-semibold">Assigned users</h2>
+                <TableFilters
+                    action={show.url(role.id)}
+                    perPage={members.per_page}
+                    sorting={sorting}
+                    sortOptions={columns}
+                >
+                    <Field
+                        label="Search assigned users"
+                        name="search"
+                        defaultValue={filters.search}
+                        placeholder="Name or email"
+                    />
+                </TableFilters>
                 <div className="overflow-hidden rounded-lg border">
                     {members.data.length ? (
-                        <ul className="divide-y text-sm">
-                            {members.data.map((member) => (
-                                <li
-                                    key={member.id}
-                                    className="flex flex-wrap justify-between gap-2 p-3"
-                                >
-                                    <span>
-                                        {member.name} · {member.email}
-                                    </span>
-                                    <span className="capitalize">
-                                        {member.status}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-sm">
+                                <thead className="border-b bg-muted/50">
+                                    <tr>
+                                        {columns.map((column) => (
+                                            <SortHeader
+                                                key={column.value}
+                                                column={column}
+                                                sorting={sorting}
+                                            />
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {members.data.map((member) => (
+                                        <tr key={member.id}>
+                                            <td className="p-3 font-medium">
+                                                {member.name}
+                                            </td>
+                                            <td className="p-3">
+                                                {member.email}
+                                            </td>
+                                            <td className="p-3 capitalize">
+                                                {member.status}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     ) : (
                         <p className="p-3 text-sm text-muted-foreground">
-                            No users are assigned to this role.
+                            {filters.search
+                                ? 'No assigned users match your search.'
+                                : 'No users are assigned to this role.'}
                         </p>
                     )}
                     <Pages page={members} />
