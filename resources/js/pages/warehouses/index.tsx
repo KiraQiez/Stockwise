@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Pencil, Warehouse as WarehouseIcon } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Field,
@@ -10,7 +10,7 @@ import {
 } from '@/features/identity/admin-controls';
 import type { Page, Sorting } from '@/features/identity/admin-controls';
 import {
-    DeleteRecordButton,
+    RecordArchiveButton,
     RecordStatus,
 } from '@/features/master-data/record-controls';
 import { archive, create, index, show } from '@/routes/warehouses';
@@ -113,15 +113,7 @@ export default function Warehouses({
                                             </Link>
                                         </td>
                                         <td className="p-3">
-                                            <div className="flex items-center gap-3">
-                                                <span className="grid size-10 shrink-0 place-items-center rounded-md border bg-muted/50 text-muted-foreground">
-                                                    <WarehouseIcon
-                                                        aria-hidden="true"
-                                                        className="size-4"
-                                                    />
-                                                </span>
-                                                {warehouse.name}
-                                            </div>
+                                            {warehouse.name}
                                         </td>
                                         <td className="p-3">
                                             <RecordStatus
@@ -160,7 +152,8 @@ export default function Warehouses({
                                                                 Edit
                                                             </Link>
                                                         </Button>
-                                                        <DeleteRecordButton
+                                                        <RecordArchiveButton
+                                                            verb="Delete"
                                                             action={archive(
                                                                 warehouse.id,
                                                             )}

@@ -1,11 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import {
-    MapPin,
-    Pencil,
-    Plus,
-    Trash2,
-    Warehouse as WarehouseIcon,
-} from 'lucide-react';
+import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,10 +10,10 @@ import {
 } from '@/features/identity/admin-controls';
 import type { Page } from '@/features/identity/admin-controls';
 import {
-    DeleteRecordButton,
+    RecordArchiveButton,
     RecordStatus,
 } from '@/features/master-data/record-controls';
-import { archive, index, store, update } from '@/routes/warehouses';
+import { index, store, update } from '@/routes/warehouses';
 import {
     archive as archiveLocation,
     store as storeLocation,
@@ -95,18 +89,9 @@ function WarehouseEditor({
             <Head title={title} />
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-2xl font-semibold">{title}</h1>
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" asChild>
-                        <Link href={index()}>Back to warehouses</Link>
-                    </Button>
-                    {warehouse && canManage && (
-                        <DeleteRecordButton
-                            action={archive(warehouse.id)}
-                            recordType="warehouse"
-                            name={warehouse.name}
-                        />
-                    )}
-                </div>
+                <Button variant="outline" asChild>
+                    <Link href={index()}>Back to warehouses</Link>
+                </Button>
             </header>
             <Form
                 action={warehouse ? update(warehouse.id) : store()}
@@ -259,12 +244,6 @@ function WarehouseEditor({
                                 </h2>
                                 <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
                                     <div className="flex items-center gap-3 border-b bg-muted/40 p-4">
-                                        <span className="grid size-11 shrink-0 place-items-center rounded-md border bg-background text-primary">
-                                            <WarehouseIcon
-                                                aria-hidden="true"
-                                                className="size-5"
-                                            />
-                                        </span>
                                         <div className="min-w-0 flex-1 wrap-anywhere">
                                             <p className="text-xs text-muted-foreground">
                                                 {code.trim().toUpperCase() ||
@@ -558,7 +537,8 @@ function LocationsPanel({
                                                             <Pencil aria-hidden="true" />{' '}
                                                             Edit
                                                         </Button>
-                                                        <DeleteRecordButton
+                                                        <RecordArchiveButton
+                                                            verb="Delete"
                                                             action={archiveLocation(
                                                                 {
                                                                     warehouse:

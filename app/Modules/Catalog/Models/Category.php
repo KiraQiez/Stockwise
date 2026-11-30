@@ -12,4 +12,9 @@ class Category extends Model
     use HasFactory;
 
     protected $fillable = ['name'];
+
+    protected function casts(): array
+    {
+        return ['archived_at' => 'immutable_datetime'];
+    }
 }

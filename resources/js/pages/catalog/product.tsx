@@ -41,8 +41,14 @@ export default function ProductEditor({
     canArchive,
 }: {
     product: Product | null;
-    categories: { id: number; name: string }[];
-    units: { id: number; code: string; name: string; precision: number }[];
+    categories: { id: number; name: string; archived_at: string | null }[];
+    units: {
+        id: number;
+        code: string;
+        name: string;
+        precision: number;
+        archived_at: string | null;
+    }[];
     canSave: boolean;
     canArchive: boolean;
 }) {
@@ -185,7 +191,9 @@ export default function ProductEditor({
                                                             value: String(
                                                                 category.id,
                                                             ),
-                                                            label: category.name,
+                                                            label: category.archived_at
+                                                                ? `${category.name} (archived)`
+                                                                : category.name,
                                                         }),
                                                     )}
                                                 />
@@ -205,7 +213,7 @@ export default function ProductEditor({
                                                             value: String(
                                                                 unit.id,
                                                             ),
-                                                            label: `${unit.code} · ${unit.name} (${unit.precision} decimal places)`,
+                                                            label: `${unit.code} · ${unit.name} (${unit.precision} decimal places)${unit.archived_at ? ' · Archived' : ''}`,
                                                         }),
                                                     )}
                                                 />

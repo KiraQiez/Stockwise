@@ -19,9 +19,10 @@ class CatalogReferencesController
         Gate::authorize(Capability::ViewProducts->value);
 
         return Inertia::render('catalog/references', [
-            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
-            'units' => UnitOfMeasure::query()->orderBy('code')->get(['id', 'code', 'name', 'precision']),
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name', 'archived_at']),
+            'units' => UnitOfMeasure::query()->orderBy('code')->get(['id', 'code', 'name', 'precision', 'archived_at']),
             'canCreate' => $request->user()->can(Capability::CreateProducts->value),
+            'canArchive' => $request->user()->can(Capability::ArchiveProducts->value),
             'canUpdate' => $request->user()->can(Capability::UpdateProducts->value),
         ]);
     }
@@ -54,6 +55,20 @@ class CatalogReferencesController
     {
         Gate::authorize(Capability::UpdateProducts->value);
         $catalog->saveUnit($request->user(), $unit, $this->validateUnit($request));
+
+        return back();
+    }
+
+    public function archiveCategory(Request $request, Category $category, ManageCatalog $catalog): RedirectResponse
+    {
+        $catalog->archiveReference($request->user(), $category);
+
+        return back();
+    }
+
+    public function archiveUnit(Request $request, UnitOfMeasure $unit, ManageCatalog $catalog): RedirectResponse
+    {
+        $catalog->archiveReference($request->user(), $unit);
 
         return back();
     }

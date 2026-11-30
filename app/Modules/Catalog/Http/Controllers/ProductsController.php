@@ -100,8 +100,12 @@ class ProductsController
     {
         return Inertia::render('catalog/product', [
             'product' => $product ? [...$product->toArray(), 'imageVersion' => $product->imageVersion()] : null,
-            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
-            'units' => UnitOfMeasure::query()->orderBy('code')->get(['id', 'code', 'name', 'precision']),
+            'categories' => Category::query()
+                ->where(fn ($query) => $query->whereNull('archived_at')->orWhere('id', $product?->category_id))
+                ->orderBy('name')->get(['id', 'name', 'archived_at']),
+            'units' => UnitOfMeasure::query()
+                ->where(fn ($query) => $query->whereNull('archived_at')->orWhere('id', $product?->unit_of_measure_id))
+                ->orderBy('code')->get(['id', 'code', 'name', 'precision', 'archived_at']),
             'canSave' => $product
                 ? $product->isActive() && $request->user()->can(Capability::UpdateProducts->value)
                 : true,

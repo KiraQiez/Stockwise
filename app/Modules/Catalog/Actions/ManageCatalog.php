@@ -34,8 +34,19 @@ final class ManageCatalog
                     throw ValidationException::withMessages(['product' => 'Archived products are read only.']);
                 }
 
-                UnitOfMeasure::query()->lockForUpdate()->findOrFail($attributes['unit_of_measure_id']);
                 $record->fill($attributes + ['description' => null, 'reference_cost' => null, 'price' => null]);
+                $category = Category::query()->lockForUpdate()->findOrFail($record->category_id);
+                $unit = UnitOfMeasure::query()->lockForUpdate()->findOrFail($record->unit_of_measure_id);
+                $referenceErrors = [];
+                if ($category->archived_at !== null && (! $product || $record->isDirty('category_id'))) {
+                    $referenceErrors['category_id'] = 'Select an active category.';
+                }
+                if ($unit->archived_at !== null && (! $product || $record->isDirty('unit_of_measure_id'))) {
+                    $referenceErrors['unit_of_measure_id'] = 'Select an active base unit.';
+                }
+                if ($referenceErrors !== []) {
+                    throw ValidationException::withMessages($referenceErrors);
+                }
                 if ($product && $record->isDirty(['sku', 'unit_of_measure_id']) && $this->usage->productHasHistory($product->id)) {
                     throw ValidationException::withMessages(['sku' => 'The SKU and base unit are fixed once the product has operational history.']);
                 }
@@ -95,6 +106,9 @@ final class ManageCatalog
             DB::transaction(function () use ($actor, $category, $name): void {
                 Gate::forUser($actor)->authorize(($category ? Capability::UpdateProducts : Capability::CreateProducts)->value);
                 $record = $category ? Category::query()->lockForUpdate()->findOrFail($category->id) : new Category;
+                if ($record->archived_at !== null) {
+                    throw ValidationException::withMessages(['name' => 'Archived categories are read only.']);
+                }
                 $record->fill(['name' => $name])->save();
                 $this->audit->handle($category ? AuditEvent::CategoryUpdated : AuditEvent::CategoryCreated, $record->id, $actor->id);
             });
@@ -110,6 +124,9 @@ final class ManageCatalog
             DB::transaction(function () use ($actor, $unit, $attributes): void {
                 Gate::forUser($actor)->authorize(($unit ? Capability::UpdateProducts : Capability::CreateProducts)->value);
                 $record = $unit ? UnitOfMeasure::query()->lockForUpdate()->findOrFail($unit->id) : new UnitOfMeasure;
+                if ($record->archived_at !== null) {
+                    throw ValidationException::withMessages(['code' => 'Archived units are read only.']);
+                }
                 $record->fill($attributes);
                 if ($unit && $record->isDirty('precision') && Product::query()->where('unit_of_measure_id', $unit->id)->exists()) {
                     throw ValidationException::withMessages(['precision' => 'Create a new unit to change precision for future products.']);
@@ -121,5 +138,23 @@ final class ManageCatalog
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['code' => 'This unit code already exists.']);
         }
+    }
+
+    public function archiveReference(User $actor, Category|UnitOfMeasure $reference): void
+    {
+        DB::transaction(function () use ($actor, $reference): void {
+            Gate::forUser($actor)->authorize(Capability::ArchiveProducts->value);
+            $record = $reference->newQuery()->lockForUpdate()->findOrFail($reference->id);
+            if ($record->archived_at !== null) {
+                return;
+            }
+
+            $record->forceFill(['archived_at' => now()])->save();
+            $this->audit->handle(
+                $reference instanceof Category ? AuditEvent::CategoryArchived : AuditEvent::UnitOfMeasureArchived,
+                $record->id,
+                $actor->id,
+            );
+        });
     }
 }

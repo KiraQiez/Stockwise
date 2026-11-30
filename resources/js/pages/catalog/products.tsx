@@ -11,7 +11,7 @@ import {
 } from '@/features/identity/admin-controls';
 import type { Page, Sorting } from '@/features/identity/admin-controls';
 import {
-    DeleteRecordButton,
+    RecordArchiveButton,
     RecordStatus,
 } from '@/features/master-data/record-controls';
 import { archive, create, image, index, show } from '@/routes/catalog/products';
@@ -192,7 +192,8 @@ export default function Products({
                                                             </Button>
                                                         )}
                                                         {canArchive && (
-                                                            <DeleteRecordButton
+                                                            <RecordArchiveButton
+                                                                verb="Delete"
                                                                 action={archive(
                                                                     product.id,
                                                                 )}

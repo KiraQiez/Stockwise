@@ -14,4 +14,9 @@ class UnitOfMeasure extends Model
     protected $table = 'units_of_measure';
 
     protected $fillable = ['code', 'name', 'precision'];
+
+    protected function casts(): array
+    {
+        return ['archived_at' => 'immutable_datetime'];
+    }
 }

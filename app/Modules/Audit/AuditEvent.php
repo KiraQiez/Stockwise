@@ -26,8 +26,10 @@ enum AuditEvent: string
     case ProductArchived = 'product.archived';
     case CategoryCreated = 'category.created';
     case CategoryUpdated = 'category.updated';
+    case CategoryArchived = 'category.archived';
     case UnitOfMeasureCreated = 'unit_of_measure.created';
     case UnitOfMeasureUpdated = 'unit_of_measure.updated';
+    case UnitOfMeasureArchived = 'unit_of_measure.archived';
     case WarehouseCreated = 'warehouse.created';
     case WarehouseUpdated = 'warehouse.updated';
     case WarehouseArchived = 'warehouse.archived';
@@ -43,8 +45,8 @@ enum AuditEvent: string
         return match ($this) {
             self::RoleCreated, self::RoleUpdated, self::RoleDeleted => 'role',
             self::ProductCreated, self::ProductUpdated, self::ProductArchived => 'product',
-            self::CategoryCreated, self::CategoryUpdated => 'category',
-            self::UnitOfMeasureCreated, self::UnitOfMeasureUpdated => 'unit_of_measure',
+            self::CategoryCreated, self::CategoryUpdated, self::CategoryArchived => 'category',
+            self::UnitOfMeasureCreated, self::UnitOfMeasureUpdated, self::UnitOfMeasureArchived => 'unit_of_measure',
             self::WarehouseCreated, self::WarehouseUpdated, self::WarehouseArchived => 'warehouse',
             self::StorageLocationCreated, self::StorageLocationUpdated, self::StorageLocationArchived => 'storage_location',
             self::StockPosted => 'stock_operation',

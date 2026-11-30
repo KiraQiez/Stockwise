@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\UnitOfMeasure;
 use Database\Seeders\IdentityPermissionsSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -41,6 +42,44 @@ test('catalog users can search products and authorized staff can maintain refere
     $this->post(route('catalog.products.store'), $input)->assertForbidden();
     $this->patch(route('catalog.products.update', $product), $input)->assertForbidden();
     $this->patch(route('catalog.products.archive', $product))->assertForbidden();
+});
+
+test('catalog archives references while keeping existing product assignments', function () {
+    $archived = Product::factory()->create();
+    $active = Product::factory()->create();
+    $category = $archived->category;
+    $unit = $archived->unit;
+    $admin = User::factory()->create()->assignRole('Administrator');
+    $reader = User::factory()->create()->assignRole('Warehouse Staff');
+
+    $this->actingAs($reader)->patch(route('catalog.categories.archive', $category))->assertForbidden();
+    $this->patch(route('catalog.units.archive', $unit))->assertForbidden();
+
+    $this->actingAs($admin)->patch(route('catalog.categories.archive', $category))->assertSessionHasNoErrors();
+    $this->patch(route('catalog.units.archive', $unit))->assertSessionHasNoErrors();
+    $this->patch(route('catalog.units.archive', $unit))->assertSessionHasNoErrors();
+    expect($category->refresh()->archived_at)->not->toBeNull()
+        ->and($unit->refresh()->archived_at)->not->toBeNull();
+    $this->assertDatabaseHas('audit_records', ['action' => 'category.archived', 'subject_id' => $category->id, 'actor_id' => $admin->id]);
+    expect(DB::table('audit_records')->where(['action' => 'unit_of_measure.archived', 'subject_id' => $unit->id])->count())->toBe(1);
+
+    $this->patch(route('catalog.categories.update', $category), ['name' => 'Renamed category'])->assertSessionHasErrors('name');
+    $this->patch(route('catalog.units.update', $unit), ['code' => $unit->code, 'name' => 'Renamed unit', 'precision' => $unit->precision])
+        ->assertSessionHasErrors('code');
+
+    $references = ['category_id' => $category->id, 'unit_of_measure_id' => $unit->id];
+    $this->post(route('catalog.products.store'), ['sku' => 'ARCHIVED-REF', 'name' => 'New product', ...$references])
+        ->assertSessionHasErrors(['category_id', 'unit_of_measure_id']);
+    $this->patch(route('catalog.products.update', $active), ['sku' => $active->sku, 'name' => $active->name, ...$references])
+        ->assertSessionHasErrors(['category_id', 'unit_of_measure_id']);
+    $this->patch(route('catalog.products.update', $archived), ['sku' => $archived->sku, 'name' => 'Still editable', ...$references])
+        ->assertSessionHasNoErrors();
+
+    $this->get(route('catalog.products.create'))->assertInertia(fn (Assert $page) => $page->has('categories', 1)
+        ->where('categories.0.id', $active->category_id)->has('units', 1)->where('units.0.id', $active->unit_of_measure_id));
+    $this->get(route('catalog.products.show', $archived))->assertInertia(fn (Assert $page) => $page
+        ->where('product.category_id', $category->id)->where('product.unit_of_measure_id', $unit->id)
+        ->has('categories', 2)->has('units', 2));
 });
 
 test('catalog reserves archived SKUs and validates monetary precision', function () {

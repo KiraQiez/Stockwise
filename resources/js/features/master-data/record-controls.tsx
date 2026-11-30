@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { Trash2 } from 'lucide-react';
+import { Archive, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -53,16 +53,20 @@ export function ArchiveRecord({
     );
 }
 
-export function DeleteRecordButton({
+export function RecordArchiveButton({
     action,
     recordType,
     name,
+    verb = 'Archive',
 }: {
     action: { url: string; method: 'patch' };
-    recordType: 'product' | 'warehouse' | 'location';
+    recordType: 'product' | 'warehouse' | 'location' | 'category' | 'unit';
+    verb?: 'Archive' | 'Delete';
     name: string;
 }) {
     const [open, setOpen] = useState(false);
+    const Icon = verb === 'Delete' ? Trash2 : Archive;
+    const isReference = recordType === 'category' || recordType === 'unit';
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -72,23 +76,27 @@ export function DeleteRecordButton({
                     variant="outline"
                     size="sm"
                     className="hover:text-destructive"
-                    aria-label={`Delete ${name}`}
+                    aria-label={`${verb} ${name}`}
                 >
-                    <Trash2 aria-hidden="true" />
-                    Delete
+                    <Icon aria-hidden="true" />
+                    {verb}
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Delete {name}?</DialogTitle>
+                    <DialogTitle>
+                        {verb} {name}?
+                    </DialogTitle>
                     <DialogDescription>
-                        StockWise will archive this {recordType} and keep its
-                        inventory history.
+                        StockWise will archive this {recordType}.{' '}
+                        {isReference
+                            ? 'Products already using it will keep their assignment.'
+                            : 'Its inventory history will be kept.'}
                     </DialogDescription>
                 </DialogHeader>
                 <Form
                     action={action}
-                    errorBag={`delete-${action.url}`}
+                    errorBag={`archive-${action.url}`}
                     options={{ preserveScroll: true }}
                     onSuccess={() => setOpen(false)}
                     className="space-y-4"
@@ -111,7 +119,7 @@ export function DeleteRecordButton({
                                     variant="destructive"
                                     disabled={processing}
                                 >
-                                    Delete {recordType}
+                                    {verb} {recordType}
                                 </Button>
                             </DialogFooter>
                         </>
