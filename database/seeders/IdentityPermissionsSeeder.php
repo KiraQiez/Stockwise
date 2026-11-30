@@ -27,8 +27,19 @@ class IdentityPermissionsSeeder extends Seeder
                 $administrator->syncPermissions($permissions->except(Capability::ManageProtectedRoles->value)->values());
             }
 
-            foreach (['Warehouse Manager', 'Warehouse Staff', 'Procurement Officer', 'Analyst'] as $name) {
-                Role::query()->firstOrCreate(['name' => $name, 'guard_name' => 'web'], ['is_system' => true]);
+            $readOperations = [Capability::ViewProducts->value, Capability::ViewWarehouses->value];
+
+            foreach ([
+                'Warehouse Manager' => [...$readOperations, Capability::ManageWarehouses->value],
+                'Warehouse Staff' => $readOperations,
+                'Procurement Officer' => $readOperations,
+                'Analyst' => [],
+            ] as $name => $grants) {
+                $role = Role::query()->firstOrCreate(['name' => $name, 'guard_name' => 'web'], ['is_system' => true]);
+
+                if ($role->wasRecentlyCreated) {
+                    $role->syncPermissions($permissions->only($grants)->values());
+                }
             }
         });
     }

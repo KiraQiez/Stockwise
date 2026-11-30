@@ -1,20 +1,20 @@
 # Roadmap and implementation checklist
 
-Phase 2 is complete on `staging`. Catalog and Warehouse are next. The showcase uses seeded demo sign-ins and custom roles. Identity audit records are written in the background. Public registration and user creation are disabled. Account status is active or inactive, and demo sign-in has no verification or MFA step. The original release plan tracks Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
+Phase 3 is complete. Inventory is next. The showcase uses seeded demo sign-ins and custom roles. Identity audit records are written in the background. Public registration and user creation are disabled. Account status is active or inactive, and demo sign-in has no verification or MFA step. The original release plan tracks Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
 
 ## Milestones
 
-| Phase                                                                  | Tasks         | Status                   | Exit criteria                                                                          |
-| ---------------------------------------------------------------------- | ------------- | ------------------------ | -------------------------------------------------------------------------------------- |
-| [0. Planning](#phase-0-planning)                                       | SW-001–SW-002 | Complete                 | Product scope, architecture, security, and agent guidance are documented.              |
-| [1. Application foundation](#phase-1-application-foundation)           | SW-101–SW-103 | Complete                 | Clean checkout builds and passes the starter authentication suite on PostgreSQL 18.    |
-| [2. Identity and audit](#phase-2-identity-and-audit)                   | SW-201–SW-205 | Complete                 | Approval, permissions, revocation, and audit work through the application.             |
-| [3. Catalog and warehouse](#phase-3-catalog-and-warehouse)             | SW-301–SW-303 | Next                     | Staff can maintain products and locations. Records in use are protected from archival. |
-| [4. Inventory](#phase-4-inventory)                                     | SW-401–SW-405 | Planned                  | Balances and movements reconcile after concurrent, retried, and failed postings.       |
-| [5. Procurement and fulfillment](#phase-5-procurement-and-fulfillment) | SW-501–SW-504 | Planned                  | Partial receipts, shipments, and cancellations preserve stock and order history.       |
-| [6. Analytics](#phase-6-analytics)                                     | SW-601–SW-603 | Planned                  | Dashboard totals reconcile and authorized CSV exports match their filters.             |
-| [8. Production readiness](#phase-8-production-readiness)               | SW-801–SW-805 | Planned                  | Staging rehearsal, security review, pilot checks, and restore drill pass.              |
-| [7. Intelligence](#phase-7-intelligence)                               | SW-701–SW-703 | After sufficient history | Forecasts and recommendations are reproducible, explainable, and reviewable by staff.  |
+| Phase                                                                  | Tasks         | Status                   | Exit criteria                                                                                                            |
+| ---------------------------------------------------------------------- | ------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| [0. Planning](#phase-0-planning)                                       | SW-001–SW-002 | Complete                 | Product scope, architecture, security, and agent guidance are documented.                                                |
+| [1. Application foundation](#phase-1-application-foundation)           | SW-101–SW-103 | Complete                 | Clean checkout builds and passes the starter authentication suite on PostgreSQL 18.                                      |
+| [2. Identity and audit](#phase-2-identity-and-audit)                   | SW-201–SW-205 | Complete                 | Approval, permissions, revocation, and audit work through the application.                                               |
+| [3. Catalog and warehouse](#phase-3-catalog-and-warehouse)             | SW-301–SW-303 | Complete                 | Authorized staff can maintain products, warehouses, and locations. Archive guards are ready for operational integration. |
+| [4. Inventory](#phase-4-inventory)                                     | SW-401–SW-405 | Planned                  | Balances and movements reconcile after concurrent, retried, and failed postings.                                         |
+| [5. Procurement and fulfillment](#phase-5-procurement-and-fulfillment) | SW-501–SW-504 | Planned                  | Partial receipts, shipments, and cancellations preserve stock and order history.                                         |
+| [6. Analytics](#phase-6-analytics)                                     | SW-601–SW-603 | Planned                  | Dashboard totals reconcile and authorized CSV exports match their filters.                                               |
+| [8. Production readiness](#phase-8-production-readiness)               | SW-801–SW-805 | Planned                  | Staging rehearsal, security review, pilot checks, and restore drill pass.                                                |
+| [7. Intelligence](#phase-7-intelligence)                               | SW-701–SW-703 | After sufficient history | Forecasts and recommendations are reproducible, explainable, and reviewable by staff.                                    |
 
 ## Implementation checklist
 
@@ -63,12 +63,15 @@ The production asset build and local quality gate passed with 45 tests and 233 a
 
 ### Phase 3 Catalog and warehouse
 
-- [ ] **SW-301 · Maintain products, categories, and units** · P1
+- [x] **SW-301 · Maintain products, categories, and units** · P1
     - **Depends on.** Phase 2. **FR-002.** **Verify.** Authorized staff can create, search, and edit catalog records. Duplicate SKUs are rejected and a used product’s base unit is preserved.
-- [ ] **SW-302 · Maintain warehouses and storage locations** · P1
+    - **Evidence.** PostgreSQL feature tests cover canonical SKU uniqueness, decimal precision, reference maintenance, and the product history guard. The desktop browser flow created references and a product, edited it, searched for it, and archived it.
+- [x] **SW-302 · Maintain warehouses and storage locations** · P1
     - **Depends on.** Phase 2. **FR-002.** **Verify.** A location code is unique within its warehouse. Inactive warehouses and locations are ineligible for new operational work.
-- [ ] **SW-303 · Archive master data safely** · P0
+    - **Evidence.** PostgreSQL tests cover warehouse and location code uniqueness, scoped writes, transit protections, and physical-work eligibility. The mobile browser flow created a warehouse and location and verified transit and archive states.
+- [x] **SW-303 · Archive master data safely** · P0
     - **Depends on.** SW-301, SW-302. **FR-002.** **Verify.** Archived records remain visible in history. The guard for live stock and open work is exercised when Inventory and order workflows are integrated in Phases 4 and 5.
+    - **Evidence.** Tests exercise blocked archival with simulated dependencies, retained detail pages, and rollback of master data and audit together. Fresh PostgreSQL migrations and an upgrade from a seeded Phase 2 database passed. The full suite passed with 74 tests and 609 assertions, along with the production build, frontend checks, Pint, and PHPStan.
 
 ### Phase 4 Inventory
 

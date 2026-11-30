@@ -15,4 +15,10 @@ enum Capability: string
     case AssignRoles = 'roles.assign';
     case ManageRolePermissions = 'roles.manage_permissions';
     case ManageProtectedRoles = 'roles.manage_protected';
+    case ViewProducts = 'products.view';
+    case CreateProducts = 'products.create';
+    case UpdateProducts = 'products.update';
+    case ArchiveProducts = 'products.archive';
+    case ViewWarehouses = 'warehouses.view';
+    case ManageWarehouses = 'warehouses.manage';
 }
