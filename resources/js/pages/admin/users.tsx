@@ -66,6 +66,7 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                 <Field
                     label="Search users"
                     name="search"
+                    type="search"
                     defaultValue={filters.search}
                     placeholder="Full name, username, or email"
                 />

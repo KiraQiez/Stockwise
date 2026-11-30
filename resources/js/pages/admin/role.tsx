@@ -79,6 +79,7 @@ export default function Role({
                     <Field
                         label="Search assigned users"
                         name="search"
+                        type="search"
                         defaultValue={filters.search}
                         placeholder="Name or email"
                     />

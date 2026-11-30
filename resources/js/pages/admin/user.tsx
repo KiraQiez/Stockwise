@@ -106,17 +106,22 @@ export default function User({ account, can, roles }: Props) {
                                 value={account.email.split('@')[0]}
                                 readOnly
                             />
-                            <Field
-                                label="Email address"
-                                name="email"
-                                type="email"
-                                value={form.data.email}
-                                onChange={(event) =>
-                                    form.setData('email', event.target.value)
-                                }
-                                readOnly={!can.update || account.demo_email}
-                                required
-                            />
+                            <div className="sm:col-span-2">
+                                <Field
+                                    label="Email address"
+                                    name="email"
+                                    type="email"
+                                    value={form.data.email}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'email',
+                                            event.target.value,
+                                        )
+                                    }
+                                    readOnly={!can.update || account.demo_email}
+                                    required
+                                />
+                            </div>
                         </div>
                     </section>
                     <section className="min-w-0 space-y-5 bg-muted/25 p-4 sm:p-6">

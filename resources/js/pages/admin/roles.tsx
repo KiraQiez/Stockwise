@@ -55,6 +55,7 @@ export default function Roles({
                 <Field
                     label="Search roles"
                     name="search"
+                    type="search"
                     defaultValue={filters.search}
                     placeholder="Name or description"
                 />
