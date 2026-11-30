@@ -1,5 +1,15 @@
 # Development
 
+## Run with Docker
+
+Start Docker Desktop or Docker Engine with Compose. From the project directory, run `just up` (with [Just](https://just.systems/) installed), or run `docker compose up --build --detach --wait`.
+
+Open `http://localhost:8080` and choose a [demo account](#demo-accounts). The first start builds the frontend, generates an application key, applies migrations, and seeds the demo accounts. Set `STOCKWISE_PORT` before starting to use a different port.
+
+Run `just up` again after editing code to rebuild the image. Use `just logs` to follow the application and queue worker, and `just down` to stop the containers while keeping the local database and application storage.
+
+Use `just test` for Pest or `just check` for the full CI checks. Both use a separate PostgreSQL instance with disposable test data. Run one test suite at a time.
+
 ## Local setup
 
 Use PHP 8.5 with `pdo_pgsql`, Composer 2, Node 22.18+ on the Node 22 line, and npm. Start your local PostgreSQL 18 installation, such as Flock, and create a `stockwise` development database. Adjust the host, port, and credentials in `.env` to match your installation. Run only the steps needed for your checkout.
