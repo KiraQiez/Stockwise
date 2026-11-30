@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import AlertError from '@/components/alert-error';
+import DemoModeNotice from '@/components/demo-mode-notice';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -83,10 +83,7 @@ export default function Register() {
                             Create account
                         </Button>
                         {errors.email && (
-                            <AlertError
-                                title="Feature disabled"
-                                errors={[errors.email]}
-                            />
+                            <DemoModeNotice message={errors.email} />
                         )}
                     </div>
                 )}
@@ -102,5 +99,5 @@ export default function Register() {
 
 Register.layout = {
     title: 'Create an account',
-    description: 'Enter your details below to create your account.',
+    description: 'Enter your account details.',
 };

@@ -103,6 +103,11 @@ export default function Login({
                 )}
             </Form>
 
+            <p className="text-center text-sm text-muted-foreground">
+                Don't have an account?{' '}
+                <TextLink href={register()}>Register</TextLink>
+            </p>
+
             <div className="relative text-center text-xs text-muted-foreground uppercase">
                 <span className="absolute inset-x-0 top-1/2 border-t" />
                 <span className="relative bg-background px-2">
@@ -150,11 +155,6 @@ export default function Login({
                     }
                 />
             </section>
-
-            <p className="text-center text-sm text-muted-foreground">
-                Don't have an account?{' '}
-                <TextLink href={register()}>Register</TextLink>
-            </p>
         </>
     );
 }

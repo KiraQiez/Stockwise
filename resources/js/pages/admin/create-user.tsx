@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import AlertError from '@/components/alert-error';
+import DemoModeNotice from '@/components/demo-mode-notice';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -124,10 +124,7 @@ export default function CreateUser({ roles }: { roles: RoleOption[] }) {
 
                         {errors.creation && (
                             <div className="px-4 pb-4 sm:px-6 sm:pb-6">
-                                <AlertError
-                                    title="Demo mode"
-                                    errors={[errors.creation]}
-                                />
+                                <DemoModeNotice message={errors.creation} />
                             </div>
                         )}
 
