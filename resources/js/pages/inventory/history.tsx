@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import { CalendarRange } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Errors, Field, Pages } from '@/features/identity/admin-controls';
 import type { Page } from '@/features/identity/admin-controls';
@@ -60,7 +61,7 @@ export default function History({
             <Form
                 {...history.form()}
                 key={`${filters.product ?? ''}/${filters.location ?? ''}/${filters.from ?? ''}/${filters.through ?? ''}`}
-                className="space-y-3 rounded-lg border bg-card p-4"
+                className="space-y-4 rounded-lg border bg-card p-4 sm:p-5"
             >
                 {({ errors, processing }) => (
                     <>
@@ -78,36 +79,72 @@ export default function History({
                                 value={filters.location}
                             />
                         )}
-                        <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
-                            <Field
-                                label="From stock date"
-                                name="from"
-                                type="date"
-                                defaultValue={filters.from}
-                            />
-                            <Field
-                                label="Through stock date"
-                                name="through"
-                                type="date"
-                                defaultValue={filters.through}
-                            />
-                            <Button type="submit" disabled={processing}>
-                                Apply dates
-                            </Button>
-                            {(filters.from || filters.through) && (
-                                <Button asChild variant="outline">
-                                    <Link
-                                        href={history({
-                                            query: {
-                                                product: filters.product,
-                                                location: filters.location,
-                                            },
-                                        })}
-                                    >
-                                        Clear dates
-                                    </Link>
+                        <div className="flex items-center gap-3">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+                                <CalendarRange
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </span>
+                            <div>
+                                <h2 className="text-sm font-semibold">
+                                    Stock date range
+                                </h2>
+                                <p className="text-sm text-muted-foreground">
+                                    Leave either date blank for an open-ended
+                                    range.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+                            <fieldset className="grid w-full min-w-0 gap-3 sm:max-w-sm sm:grid-cols-2">
+                                <legend className="sr-only">
+                                    Stock date range
+                                </legend>
+                                <Field
+                                    label="Date From"
+                                    name="from"
+                                    type="date"
+                                    defaultValue={filters.from}
+                                    aria-invalid={Boolean(errors.from)}
+                                    className="h-10 bg-background tabular-nums scheme-light dark:scheme-dark"
+                                />
+                                <Field
+                                    label="Date To"
+                                    name="through"
+                                    type="date"
+                                    defaultValue={filters.through}
+                                    aria-invalid={Boolean(errors.through)}
+                                    className="h-10 bg-background tabular-nums scheme-light dark:scheme-dark"
+                                />
+                            </fieldset>
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="h-10"
+                                >
+                                    Apply dates
                                 </Button>
-                            )}
+                                {(filters.from || filters.through) && (
+                                    <Button
+                                        asChild
+                                        variant="ghost"
+                                        className="h-10"
+                                    >
+                                        <Link
+                                            href={history({
+                                                query: {
+                                                    product: filters.product,
+                                                    location: filters.location,
+                                                },
+                                            })}
+                                        >
+                                            Clear dates
+                                        </Link>
+                                    </Button>
+                                )}
+                            </div>
                         </div>
                         <Errors errors={errors} />
                     </>
