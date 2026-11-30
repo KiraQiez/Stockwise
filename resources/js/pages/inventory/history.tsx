@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
-import { CalendarRange } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/date-picker';
 import { Errors, Field, Pages } from '@/features/identity/admin-controls';
 import type { Page } from '@/features/identity/admin-controls';
 import {
@@ -32,6 +33,126 @@ type Movement = {
     correctable: boolean;
 };
 
+type LedgerFilters = {
+    product?: number;
+    location?: number;
+    from?: string;
+    through?: string;
+};
+
+function LedgerDateFilters({ filters }: { filters: LedgerFilters }) {
+    const [from, setFrom] = useState(filters.from ?? '');
+    const [through, setThrough] = useState(filters.through ?? '');
+    const invalidRange = Boolean(from && through && through < from);
+    const hasAppliedDates = Boolean(filters.from || filters.through);
+
+    return (
+        <Form
+            {...history.form()}
+            className="space-y-3 rounded-lg border bg-card p-4 sm:p-5"
+        >
+            {({ errors, processing, clearErrors }) => (
+                <>
+                    {filters.product && (
+                        <input
+                            type="hidden"
+                            name="product"
+                            value={filters.product}
+                        />
+                    )}
+                    {filters.location && (
+                        <input
+                            type="hidden"
+                            name="location"
+                            value={filters.location}
+                        />
+                    )}
+                    <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+                        <fieldset className="grid w-full min-w-0 gap-3 sm:max-w-sm sm:grid-cols-2">
+                            <legend className="sr-only">
+                                Filter by stock date
+                            </legend>
+                            <DatePicker
+                                label="Date From"
+                                name="from"
+                                value={from}
+                                onChange={(date) => {
+                                    setFrom(date);
+                                    clearErrors('from', 'through');
+                                }}
+                                invalid={Boolean(errors.from)}
+                            />
+                            <DatePicker
+                                label="Date To"
+                                name="through"
+                                value={through}
+                                onChange={(date) => {
+                                    setThrough(date);
+                                    clearErrors('through');
+                                }}
+                                invalid={
+                                    invalidRange || Boolean(errors.through)
+                                }
+                            />
+                        </fieldset>
+                        <div className="flex gap-2">
+                            <Button
+                                type="submit"
+                                disabled={processing || invalidRange}
+                                className="h-10"
+                            >
+                                Apply
+                            </Button>
+                            {hasAppliedDates ? (
+                                <Button
+                                    asChild
+                                    variant="ghost"
+                                    className="h-10"
+                                >
+                                    <Link
+                                        href={history({
+                                            query: {
+                                                product: filters.product,
+                                                location: filters.location,
+                                            },
+                                        })}
+                                    >
+                                        Clear
+                                    </Link>
+                                </Button>
+                            ) : (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    className="h-10"
+                                    disabled={processing || (!from && !through)}
+                                    onClick={() => {
+                                        setFrom('');
+                                        setThrough('');
+                                        clearErrors();
+                                    }}
+                                >
+                                    Clear
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                    <Errors
+                        errors={
+                            invalidRange
+                                ? {
+                                      through:
+                                          'Date To must be on or after Date From.',
+                                  }
+                                : errors
+                        }
+                    />
+                </>
+            )}
+        </Form>
+    );
+}
+
 export default function History({
     movements,
     canCorrect,
@@ -39,12 +160,7 @@ export default function History({
 }: {
     movements: Page<Movement>;
     canCorrect: boolean;
-    filters: {
-        product?: number;
-        location?: number;
-        from?: string;
-        through?: string;
-    };
+    filters: LedgerFilters;
 }) {
     return (
         <InventoryFrame
@@ -58,98 +174,15 @@ export default function History({
                 )
             }
         >
-            <Form
-                {...history.form()}
-                key={`${filters.product ?? ''}/${filters.location ?? ''}/${filters.from ?? ''}/${filters.through ?? ''}`}
-                className="space-y-4 rounded-lg border bg-card p-4 sm:p-5"
-            >
-                {({ errors, processing }) => (
-                    <>
-                        {filters.product && (
-                            <input
-                                type="hidden"
-                                name="product"
-                                value={filters.product}
-                            />
-                        )}
-                        {filters.location && (
-                            <input
-                                type="hidden"
-                                name="location"
-                                value={filters.location}
-                            />
-                        )}
-                        <div className="flex items-center gap-3">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">
-                                <CalendarRange
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
-                            </span>
-                            <div>
-                                <h2 className="text-sm font-semibold">
-                                    Stock date range
-                                </h2>
-                                <p className="text-sm text-muted-foreground">
-                                    Leave either date blank for an open-ended
-                                    range.
-                                </p>
-                            </div>
-                        </div>
-                        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-                            <fieldset className="grid w-full min-w-0 gap-3 sm:max-w-sm sm:grid-cols-2">
-                                <legend className="sr-only">
-                                    Stock date range
-                                </legend>
-                                <Field
-                                    label="Date From"
-                                    name="from"
-                                    type="date"
-                                    defaultValue={filters.from}
-                                    aria-invalid={Boolean(errors.from)}
-                                    className="h-10 bg-background tabular-nums scheme-light dark:scheme-dark"
-                                />
-                                <Field
-                                    label="Date To"
-                                    name="through"
-                                    type="date"
-                                    defaultValue={filters.through}
-                                    aria-invalid={Boolean(errors.through)}
-                                    className="h-10 bg-background tabular-nums scheme-light dark:scheme-dark"
-                                />
-                            </fieldset>
-                            <div className="flex flex-wrap gap-2">
-                                <Button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="h-10"
-                                >
-                                    Apply dates
-                                </Button>
-                                {(filters.from || filters.through) && (
-                                    <Button
-                                        asChild
-                                        variant="ghost"
-                                        className="h-10"
-                                    >
-                                        <Link
-                                            href={history({
-                                                query: {
-                                                    product: filters.product,
-                                                    location: filters.location,
-                                                },
-                                            })}
-                                        >
-                                            Clear dates
-                                        </Link>
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                        <Errors errors={errors} />
-                    </>
-                )}
-            </Form>
+            <LedgerDateFilters
+                key={JSON.stringify([
+                    filters.product,
+                    filters.location,
+                    filters.from,
+                    filters.through,
+                ])}
+                filters={filters}
+            />
             <div className="overflow-hidden rounded-lg border bg-card">
                 <InventoryTable
                     headings={[
