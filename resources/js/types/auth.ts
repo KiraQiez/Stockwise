@@ -11,5 +11,10 @@ export type User = {
 
 export type Auth = {
     user: User;
-    can: { viewUsers: boolean; viewRoles: boolean; viewProducts: boolean };
+    can: {
+        viewUsers: boolean;
+        viewRoles: boolean;
+        viewProducts: boolean;
+        viewWarehouses: boolean;
+    };
 };

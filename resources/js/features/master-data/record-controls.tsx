@@ -20,6 +20,7 @@ export function ArchiveRecord({
     return (
         <Form
             action={action}
+            errorBag={`archive-${action.url}`}
             options={{ preserveScroll: true }}
             onBefore={() => window.confirm(`Archive ${label}?`)}
             className="space-y-3 rounded-lg border bg-card p-4"

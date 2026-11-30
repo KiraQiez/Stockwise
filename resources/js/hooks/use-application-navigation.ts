@@ -1,11 +1,12 @@
 import { usePage } from '@inertiajs/react';
-import { LayoutGrid, Package, ShieldCheck } from 'lucide-react';
+import { LayoutGrid, Package, ShieldCheck, Warehouse } from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { dashboard } from '@/routes';
 import { index as products } from '@/routes/catalog/products';
 import { index as references } from '@/routes/catalog/references';
 import { index as roles } from '@/routes/admin/roles';
 import { index as users } from '@/routes/admin/users';
+import { index as warehouses } from '@/routes/warehouses';
 import type { NavItem } from '@/types';
 
 export function useApplicationNavigation(): NavItem[] {
@@ -23,6 +24,15 @@ export function useApplicationNavigation(): NavItem[] {
             isActive:
                 isCurrentOrParentUrl(products()) ||
                 isCurrentOrParentUrl(references()),
+        });
+    }
+
+    if (can.viewWarehouses) {
+        items.push({
+            title: 'Warehouses',
+            href: warehouses(),
+            icon: Warehouse,
+            isActive: isCurrentOrParentUrl(warehouses()),
         });
     }
 
