@@ -55,7 +55,9 @@ class UsersController
     {
         Gate::authorize(Capability::ViewUsers->value);
 
-        return Inertia::render('admin/create-user');
+        return Inertia::render('admin/create-user', [
+            'roles' => $this->roles(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

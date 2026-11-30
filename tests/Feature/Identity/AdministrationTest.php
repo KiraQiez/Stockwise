@@ -124,10 +124,13 @@ test('the demo user form is available to administrators but submissions never cr
     $actor = demoIdentityUser('Administrator');
 
     $form = route('admin.users.create');
-    $input = ['name' => 'New hire', 'email' => 'newhire@example.com'];
+    $role = Role::findByName('Warehouse Staff', 'web');
+    $input = ['name' => 'New hire', 'username' => 'newhire', 'email' => 'newhire@example.com', 'role_ids' => [$role->id]];
 
     $this->actingAs($actor)->get($form)
-        ->assertInertia(fn (Assert $page) => $page->component('admin/create-user'));
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/create-user')
+            ->where('roles', fn ($roles): bool => $roles->contains(['id' => $role->id, 'name' => $role->name])));
 
     $this->post(route('admin.users.store'), $input)
         ->assertRedirect($form)
