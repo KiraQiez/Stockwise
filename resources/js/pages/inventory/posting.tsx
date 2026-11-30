@@ -1,13 +1,8 @@
 import { Link } from '@inertiajs/react';
-import {
-    ArrowDownToLine,
-    ArrowUpFromLine,
-    Bookmark,
-    SlidersHorizontal,
-} from 'lucide-react';
 import { useState } from 'react';
+import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
-import { Field, FilterSelect } from '@/features/identity/admin-controls';
+import { FilterSelect } from '@/features/identity/admin-controls';
 import {
     InventoryFrame,
     locationOptions,
@@ -20,37 +15,29 @@ import type {
     LocationOption,
     ProductOption,
 } from '@/features/inventory/controls';
-import { index, store } from '@/routes/inventory';
+import { index, reservations, store } from '@/routes/inventory';
 
 const operations = {
-    receive: {
-        label: 'Receive',
-        submit: 'Post receipt',
-        icon: ArrowDownToLine,
-    },
-    dispatch: {
-        label: 'Dispatch',
-        submit: 'Post dispatch',
-        icon: ArrowUpFromLine,
-    },
-    adjust: {
-        label: 'Adjust',
-        submit: 'Post adjustment',
-        icon: SlidersHorizontal,
-    },
-    reserve: { label: 'Reserve', submit: 'Reserve stock', icon: Bookmark },
+    receive: 'Receive stock',
+    dispatch: 'Dispatch stock',
+    adjust: 'Adjust stock',
+    reserve: 'Reserve stock',
 };
+
+type StockAction = keyof typeof operations;
 
 export default function Posting({
     products,
     locations,
     actions,
+    kind,
     count,
     today,
 }: {
     products: ProductOption[];
     locations: LocationOption[];
-    actions: (keyof typeof operations)[];
+    actions: StockAction[];
+    kind: StockAction | null;
     count: {
         product_id: number;
         location_id: number;
@@ -63,22 +50,36 @@ export default function Posting({
     } | null;
     today: string;
 }) {
-    const [action, setAction] = useState<keyof typeof operations | undefined>(
+    const [selected, setSelected] = useState<StockAction | undefined>(
         actions[0],
     );
+    const [date, setDate] = useState(today);
+    const action = kind ?? selected;
     const hasChoices = products.length > 0 && locations.length > 0;
     const submit = count
         ? 'Post count'
         : action
-          ? operations[action].submit
+          ? operations[action]
           : 'Post stock';
 
     return (
         <InventoryFrame
-            title={count ? 'Post physical count' : 'Post stock'}
+            title={
+                count ? 'Count stock' : kind ? operations[kind] : 'Post stock'
+            }
             action={
                 <Button asChild variant="outline">
-                    <Link href={index()}>Back to balances</Link>
+                    <Link
+                        href={
+                            kind === 'reserve' && !count
+                                ? reservations()
+                                : index()
+                        }
+                    >
+                        {kind === 'reserve' && !count
+                            ? 'Back to reservations'
+                            : 'Back to balances'}
+                    </Link>
                 </Button>
             }
         >
@@ -88,55 +89,34 @@ export default function Posting({
                 disabled={!count && (!action || !hasChoices)}
                 confirmation="Review the stock date, location, and quantity before posting."
             >
-                <section className="grid gap-5 lg:grid-cols-[2fr_1fr]">
-                    {!count && (
-                        <fieldset className="min-w-0">
-                            <legend className="mb-3 font-semibold">
-                                Operation
-                            </legend>
-                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                {actions.map((kind) => {
-                                    const { icon: Icon, label } =
-                                        operations[kind];
-
-                                    return (
-                                        <label
-                                            key={kind}
-                                            className="relative min-w-0"
-                                        >
-                                            <input
-                                                className="peer sr-only"
-                                                type="radio"
-                                                name="kind"
-                                                value={kind}
-                                                checked={action === kind}
-                                                onChange={() => setAction(kind)}
-                                                required
-                                            />
-                                            <span className="flex min-h-11 items-center justify-center gap-2 rounded-md border px-2 text-sm font-medium peer-checked:border-primary peer-checked:bg-muted peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:bg-muted">
-                                                <Icon
-                                                    aria-hidden="true"
-                                                    className="size-4 shrink-0"
-                                                />
-                                                {label}
-                                            </span>
-                                        </label>
-                                    );
-                                })}
-                            </div>
-                        </fieldset>
-                    )}
-                    <div className={count ? 'max-w-60' : 'lg:pt-0'}>
-                        <Field
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="w-full max-w-64">
+                        <DatePicker
                             label="Stock date"
                             name="effective_date"
-                            type="date"
-                            defaultValue={today}
+                            value={date}
+                            onChange={setDate}
                             max={today}
-                            required
                         />
                     </div>
-                </section>
+                    {!count &&
+                        (kind ? (
+                            <input type="hidden" name="kind" value={kind} />
+                        ) : (
+                            <FilterSelect
+                                name="kind"
+                                label="Action"
+                                value={selected}
+                                onValueChange={(value) =>
+                                    setSelected(value as StockAction)
+                                }
+                                options={actions.map((value) => ({
+                                    value,
+                                    label: operations[value],
+                                }))}
+                            />
+                        ))}
+                </div>
 
                 <section className="space-y-3 border-t pt-4">
                     <h2 className="font-semibold">Product and location</h2>
@@ -194,7 +174,6 @@ export default function Posting({
                 </section>
 
                 <section className="space-y-3 border-t pt-4">
-                    <h2 className="font-semibold">Quantity and reason</h2>
                     <PostingFields
                         quantityLabel={
                             count

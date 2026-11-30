@@ -1,4 +1,11 @@
 import { Link } from '@inertiajs/react';
+import { Ellipsis } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import {
     Field,
@@ -12,7 +19,13 @@ import {
     InventoryTable,
     quantity,
 } from '@/features/inventory/controls';
-import { history, index, posting } from '@/routes/inventory';
+import {
+    history,
+    index,
+    posting,
+    reconciliation,
+    reservations,
+} from '@/routes/inventory';
 
 type Balance = {
     id: number;
@@ -33,25 +46,74 @@ export default function Inventory({
     balances,
     filters,
     warehouses,
-    canPost,
+    canReceive,
+    canDispatch,
+    canAdjust,
     canCount,
 }: {
     balances: Page<Balance>;
     filters: { search?: string; warehouse?: number };
     warehouses: { id: number; code: string; name: string }[];
-    canPost: boolean;
+    canReceive: boolean;
+    canDispatch: boolean;
+    canAdjust: boolean;
     canCount: boolean;
 }) {
     return (
         <InventoryFrame
             title="Stock balances"
-            description="See how much stock is on hand, reserved, or available at each location."
             action={
-                canPost && (
-                    <Button asChild>
-                        <Link href={posting()}>Post stock</Link>
-                    </Button>
-                )
+                <div className="flex flex-wrap items-center gap-2">
+                    {canReceive && (
+                        <Button asChild>
+                            <Link
+                                href={posting({ query: { kind: 'receive' } })}
+                            >
+                                Receive stock
+                            </Link>
+                        </Button>
+                    )}
+                    {canDispatch && (
+                        <Button
+                            asChild
+                            variant={canReceive ? 'outline' : 'default'}
+                        >
+                            <Link
+                                href={posting({ query: { kind: 'dispatch' } })}
+                            >
+                                Dispatch stock
+                            </Link>
+                        </Button>
+                    )}
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline">
+                                <Ellipsis aria-hidden="true" /> More
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            {canAdjust && (
+                                <DropdownMenuItem asChild>
+                                    <Link
+                                        href={posting({
+                                            query: { kind: 'adjust' },
+                                        })}
+                                    >
+                                        Adjust stock
+                                    </Link>
+                                </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem asChild>
+                                <Link href={reservations()}>Reservations</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                                <Link href={reconciliation()}>
+                                    Stock checks
+                                </Link>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             }
         >
             <TableFilters
@@ -148,7 +210,7 @@ export default function Inventory({
                                                     },
                                                 })}
                                             >
-                                                Count
+                                                Count stock
                                             </Link>
                                         </Button>
                                     )}

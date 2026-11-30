@@ -9,6 +9,7 @@ import {
     PostingFields,
     quantity,
 } from '@/features/inventory/controls';
+import { TransferStatus } from '@/pages/inventory/transfers/index';
 import type { Transfer } from '@/pages/inventory/transfers/index';
 import { index, post } from '@/routes/inventory/transfers';
 
@@ -38,17 +39,17 @@ export default function TransferDetail({
     canReceive: boolean;
     canWriteOff: boolean;
 }) {
-    const outcomes = [
-        {
-            value: 'receive',
-            label: 'Receive at destination',
-            allowed: canReceive,
-        },
+    const exceptions = [
         { value: 'return', label: 'Return to source', allowed: canTransfer },
         { value: 'loss', label: 'Write off loss', allowed: canWriteOff },
     ].filter(({ allowed }) => allowed);
-    const [kind, setKind] = useState(outcomes[0]?.value ?? '');
+    const [exception, setException] = useState(exceptions[0]?.value ?? '');
     const pending = items.filter((item) => quantity(item.outstanding) !== '0');
+
+    const productChoices = pending.map((item) => ({
+        value: String(item.product_id),
+        label: `${item.sku} · ${quantity(item.outstanding)} ${item.uom} outstanding`,
+    }));
 
     return (
         <InventoryFrame
@@ -107,18 +108,15 @@ export default function TransferDetail({
                             Status
                         </dt>
                         <dd className="font-medium capitalize">
-                            {transfer.status.replaceAll('_', ' ')}
+                            <TransferStatus status={transfer.status} />
                         </dd>
                     </div>
                 </dl>
                 <InventoryTable
                     headings={[
                         'Product',
-                        'Quantity',
-                        'UOM',
+                        'Requested',
                         'Received',
-                        'Returned',
-                        'Lost',
                         'Outstanding',
                     ]}
                 >
@@ -127,22 +125,35 @@ export default function TransferDetail({
                             <td>
                                 {item.sku} · {item.name}
                             </td>
-                            <td>{quantity(item.quantity)}</td>
-                            <td>{item.uom}</td>
-                            <td>{quantity(item.received)}</td>
-                            <td>{quantity(item.returned)}</td>
-                            <td>{quantity(item.lost)}</td>
-                            <td>
+                            <td className="whitespace-nowrap tabular-nums">
+                                {quantity(item.quantity)} {item.uom}
+                            </td>
+                            <td className="whitespace-nowrap tabular-nums">
+                                {quantity(item.received)} {item.uom}
+                                {quantity(item.returned) !== '0' && (
+                                    <div className="text-muted-foreground">
+                                        {quantity(item.returned)} {item.uom}{' '}
+                                        returned
+                                    </div>
+                                )}
+                                {quantity(item.lost) !== '0' && (
+                                    <div className="text-muted-foreground">
+                                        {quantity(item.lost)} {item.uom} written
+                                        off
+                                    </div>
+                                )}
+                            </td>
+                            <td className="font-medium whitespace-nowrap tabular-nums">
                                 {transfer.status === 'cancelled'
                                     ? '—'
-                                    : quantity(item.outstanding)}
+                                    : `${quantity(item.outstanding)} ${item.uom}`}
                             </td>
                         </tr>
                     ))}
                 </InventoryTable>
             </section>
             {transfer.status === 'draft' && canTransfer && (
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-3">
                     <OperationForm
                         action={post(transfer.id)}
                         errorBag="dispatch-transfer"
@@ -155,51 +166,89 @@ export default function TransferDetail({
                             warehouse’s transit location.
                         </p>
                     </OperationForm>
-                    <OperationForm
-                        action={post(transfer.id)}
-                        errorBag="cancel-transfer"
-                        submit="Cancel draft"
-                        confirmation="Cancel this draft transfer?"
-                    >
-                        <input type="hidden" name="kind" value="cancel" />
-                        <Field
-                            name="reason"
-                            label="Cancellation reason"
-                            maxLength={500}
-                            required
-                        />
-                    </OperationForm>
+                    <details className="space-y-3">
+                        <summary className="w-fit cursor-pointer font-medium">
+                            Cancel draft
+                        </summary>
+                        <OperationForm
+                            action={post(transfer.id)}
+                            errorBag="cancel-transfer"
+                            submit="Cancel draft"
+                            confirmation="Cancel this draft transfer?"
+                        >
+                            <input type="hidden" name="kind" value="cancel" />
+                            <Field
+                                name="reason"
+                                label="Cancellation reason"
+                                maxLength={500}
+                                required
+                            />
+                        </OperationForm>
+                    </details>
                 </div>
             )}
-            {transfer.status === 'in_transit' &&
-                outcomes.length > 0 &&
-                pending.length > 0 && (
-                    <OperationForm
-                        action={post(transfer.id)}
-                        submit="Post transfer update"
-                        confirmation="Apply this quantity to the selected transfer line?"
-                    >
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <FilterSelect
-                                name="kind"
-                                label="Operation"
-                                defaultValue={kind}
-                                onValueChange={setKind}
-                                options={outcomes}
-                            />
-                            <FilterSelect
-                                name="product_id"
-                                label="Transfer product"
-                                placeholder="Select a product"
-                                options={pending.map((item) => ({
-                                    value: String(item.product_id),
-                                    label: `${item.sku} · ${quantity(item.outstanding)} ${item.uom} outstanding`,
-                                }))}
-                            />
-                        </div>
-                        <PostingFields reason={kind !== 'receive'} />
-                    </OperationForm>
-                )}
+            {transfer.status === 'in_transit' && pending.length > 0 && (
+                <>
+                    {canReceive && (
+                        <OperationForm
+                            action={post(transfer.id)}
+                            errorBag="receive-transfer"
+                            submit="Receive stock"
+                        >
+                            <input type="hidden" name="kind" value="receive" />
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <FilterSelect
+                                    name="product_id"
+                                    label="Product to receive"
+                                    placeholder="Select a product"
+                                    options={productChoices}
+                                />
+                                <Field
+                                    name="quantity"
+                                    label="Quantity received"
+                                    inputMode="decimal"
+                                    maxLength={22}
+                                    required
+                                />
+                            </div>
+                        </OperationForm>
+                    )}
+                    {exceptions.length > 0 && (
+                        <details className="space-y-3">
+                            <summary className="w-fit cursor-pointer font-medium">
+                                Return or write off stock
+                            </summary>
+                            <OperationForm
+                                action={post(transfer.id)}
+                                errorBag="resolve-transfer"
+                                submit={
+                                    exception === 'return'
+                                        ? 'Return stock'
+                                        : 'Write off stock'
+                                }
+                                confirmation="Apply this quantity to the selected transfer line?"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <FilterSelect
+                                        name="kind"
+                                        label="Action"
+                                        value={exception}
+                                        onValueChange={setException}
+                                        options={exceptions}
+                                    />
+                                    <FilterSelect
+                                        name="product_id"
+                                        label="Transfer product"
+                                        placeholder="Select a product"
+                                        options={productChoices}
+                                    />
+                                </div>
+                                <PostingFields />
+                            </OperationForm>
+                        </details>
+                    )}
+                </>
+            )}
         </InventoryFrame>
     );
 }

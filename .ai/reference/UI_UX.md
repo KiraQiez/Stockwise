@@ -4,7 +4,7 @@ Use the starter application shell, side navigation, settings and authentication 
 
 ## Navigation and screens
 
-- Organize authorized navigation around Catalog, Inventory, Procurement, Fulfillment, Reports, and Administration. Catalog groups Products and Warehouses. Use the sidebar for Inventory sections in this order: Balances, Transfers, Reservations, Reconciliation, and Ledger. Show Intelligence when it ships and the user has access. Use named Wayfinder routes and Inertia navigation.
+- Organize authorized navigation around Catalog, Inventory, Procurement, Fulfillment, Reports, and Administration. Catalog groups Products and Warehouses. Use the sidebar for Balances, Transfers, and Ledger. Find Reservations and Stock checks under More on Balances. Use the same compact filters and table styling as Access & Permission. Show Intelligence when it ships and the user has access. Use named Wayfinder routes and Inertia navigation.
 - Keep index screens consistent with search, URL-backed filters, server-side pagination, empty states, and a clear way to reset filters. Keep record details and their history easy to reach from a list.
 - Show text with status color, and include explanations for pending, inactive, no-access, and empty results. Give narrow layouts usable filters, controls, and access to table information.
 

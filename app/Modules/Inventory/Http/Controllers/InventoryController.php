@@ -44,6 +44,9 @@ class InventoryController
             'filters' => $filters,
             'warehouses' => Warehouse::query()->orderBy('code')->get(['id', 'code', 'name']),
             'canPost' => $request->user()->canAny([Capability::ReceiveStock->value, Capability::DispatchStock->value, Capability::AdjustStock->value]),
+            'canReceive' => $request->user()->can(Capability::ReceiveStock->value),
+            'canDispatch' => $request->user()->can(Capability::DispatchStock->value),
+            'canAdjust' => $request->user()->can(Capability::AdjustStock->value),
             'canCount' => $request->user()->can(Capability::ReconcileStock->value),
         ]);
     }
@@ -51,7 +54,10 @@ class InventoryController
     public function posting(Request $request, InventoryOptions $options): Response
     {
         Gate::authorize(Capability::ViewInventory->value);
-        $data = $request->validate(['level' => ['nullable', 'integer', 'min:1']]);
+        $data = $request->validate([
+            'level' => ['nullable', 'integer', 'min:1'],
+            'kind' => ['nullable', Rule::in(['receive', 'dispatch', 'adjust', 'reserve'])],
+        ]);
         $count = null;
         if (isset($data['level'])) {
             Gate::authorize(Capability::ReconcileStock->value);
@@ -69,10 +75,11 @@ class InventoryController
             'adjust' => Capability::AdjustStock,
             'reserve' => Capability::DispatchStock,
         ])->filter(fn (Capability $capability): bool => $request->user()->can($capability->value))->keys()->all();
-        abort_if($count === null && $actions === [], 403);
+        $kind = $data['kind'] ?? null;
+        abort_if($count === null && ($actions === [] || ($kind !== null && ! in_array($kind, $actions, true))), 403);
 
         return Inertia::render('inventory/posting', [
-            ...$options->posting(), 'actions' => $actions, 'count' => $count,
+            ...$options->posting(), 'actions' => $actions, 'kind' => $kind, 'count' => $count,
             'today' => now(config()->string('app.business_timezone'))->toDateString(),
         ]);
     }

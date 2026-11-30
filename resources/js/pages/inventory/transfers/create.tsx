@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
 import { Field, FilterSelect } from '@/features/identity/admin-controls';
 import {
@@ -28,6 +29,7 @@ export default function CreateTransfer({
     today: string;
 }) {
     const { user } = usePage().props.auth;
+    const [date, setDate] = useState(today);
     const [lines, setLines] = useState<TransferLine[]>([
         { id: 0, productId: '' },
     ]);
@@ -60,13 +62,12 @@ export default function CreateTransfer({
                     <h2 className="font-semibold">Details</h2>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Full name" value={user.name} readOnly />
-                        <Field
+                        <DatePicker
                             label="Date"
                             name="effective_date"
-                            type="date"
-                            defaultValue={today}
+                            value={date}
+                            onChange={setDate}
                             max={today}
-                            required
                         />
                     </div>
                 </section>

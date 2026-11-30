@@ -30,22 +30,17 @@ function useInventoryNavigation(): NavItem[] {
         {
             title: 'Balances',
             href: inventory(),
-            isActive: isCurrentUrl(inventory()) || isCurrentUrl(posting()),
+            isActive: [
+                inventory(),
+                posting(),
+                reconciliation(),
+                reservations(),
+            ].some((route) => isCurrentUrl(route)),
         },
         {
             title: 'Transfers',
             href: transfers(),
             isActive: isCurrentOrParentUrl(transfers()),
-        },
-        {
-            title: 'Reservations',
-            href: reservations(),
-            isActive: isCurrentUrl(reservations()),
-        },
-        {
-            title: 'Reconciliation',
-            href: reconciliation(),
-            isActive: isCurrentUrl(reconciliation()),
         },
         {
             title: 'Ledger',

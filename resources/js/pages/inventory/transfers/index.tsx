@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Pages } from '@/features/identity/admin-controls';
 import type { Page } from '@/features/identity/admin-controls';
@@ -16,6 +17,21 @@ export type Transfer = {
     destination_code: string;
     status: 'draft' | 'in_transit' | 'closed' | 'cancelled';
 };
+
+export function TransferStatus({ status }: { status: Transfer['status'] }) {
+    const labels = {
+        draft: 'Draft',
+        in_transit: 'In transit',
+        closed: 'Closed',
+        cancelled: 'Cancelled',
+    };
+
+    return (
+        <Badge variant={status === 'in_transit' ? 'secondary' : 'outline'}>
+            {labels[status]}
+        </Badge>
+    );
+}
 
 export default function Transfers({
     transfers,
@@ -72,8 +88,8 @@ export default function Transfers({
                                 {row.destination_warehouse} /{' '}
                                 {row.destination_code}
                             </td>
-                            <td className="capitalize">
-                                {row.status.replaceAll('_', ' ')}
+                            <td>
+                                <TransferStatus status={row.status} />
                             </td>
                         </tr>
                     ))}

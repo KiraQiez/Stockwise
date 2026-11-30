@@ -2,13 +2,6 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
@@ -56,15 +49,22 @@ export function DatePicker({
     value,
     onChange,
     invalid,
+    max,
 }: {
     label: string;
     name: string;
     value: string;
     onChange: (value: string) => void;
     invalid?: boolean;
+    max?: string;
 }) {
     const labelId = useId();
     const triggerId = useId();
+    const panelId = useId();
+    const root = useRef<HTMLDivElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const [offset, setOffset] = useState(0);
+    const [open, setOpen] = useState(false);
     const [active, setActive] = useState(() => value || today());
     const activeButton = useRef<HTMLButtonElement>(null);
     const focusDay = useRef(false);
@@ -81,7 +81,42 @@ export function DatePicker({
             focusDay.current = false;
             activeButton.current?.focus();
         }
-    }, [active]);
+    }, [active, open]);
+
+    useEffect(() => {
+        if (!open) return;
+
+        function dismiss(event: PointerEvent) {
+            if (
+                event.target instanceof Node &&
+                !root.current?.contains(event.target)
+            ) {
+                setOpen(false);
+            }
+        }
+
+        document.addEventListener('pointerdown', dismiss);
+        return () => document.removeEventListener('pointerdown', dismiss);
+    }, [open]);
+
+    function openCalendar() {
+        const left = trigger.current?.getBoundingClientRect().left ?? 0;
+        const width = Math.min(288, window.innerWidth - 32);
+        setOffset(Math.min(0, window.innerWidth - 16 - left - width));
+        setActive(value || max || today());
+        focusDay.current = true;
+        setOpen(true);
+    }
+
+    function closeCalendar() {
+        setOpen(false);
+        trigger.current?.focus();
+    }
+
+    function select(date: string) {
+        onChange(date);
+        closeCalendar();
+    }
 
     function showDate(date: Date, focus = false) {
         const year = date.getUTCFullYear();
@@ -89,7 +124,8 @@ export function DatePicker({
             return;
         }
 
-        const next = dateValue(date);
+        const candidate = dateValue(date);
+        const next = max && candidate > max ? max : candidate;
         if (next !== active) {
             focusDay.current = focus;
             setActive(next);
@@ -121,46 +157,56 @@ export function DatePicker({
     }
 
     return (
-        <div className="grid min-w-0 gap-2">
+        <div
+            ref={root}
+            className="relative grid min-w-0 gap-2"
+            onBlur={(event) => {
+                if (
+                    event.relatedTarget &&
+                    !event.currentTarget.contains(event.relatedTarget)
+                )
+                    setOpen(false);
+            }}
+            onKeyDown={(event) => {
+                if (open && event.key === 'Escape') {
+                    event.stopPropagation();
+                    closeCalendar();
+                }
+            }}
+        >
             <Label id={labelId} htmlFor={triggerId}>
                 {label}
             </Label>
             <input type="hidden" name={name} value={value} />
-            <Dialog
-                onOpenChange={(open) => {
-                    if (open) setActive(value || today());
-                }}
+            <Button
+                ref={trigger}
+                id={triggerId}
+                type="button"
+                variant="outline"
+                aria-labelledby={`${labelId} ${triggerId}`}
+                aria-invalid={invalid}
+                aria-expanded={open}
+                aria-controls={open ? panelId : undefined}
+                className={cn(
+                    'h-10 w-full justify-between gap-2 px-3 font-normal has-[>svg]:px-3',
+                    !value && 'text-muted-foreground',
+                )}
+                onClick={() => (open ? closeCalendar() : openCalendar())}
             >
-                <DialogTrigger asChild>
-                    <Button
-                        id={triggerId}
-                        type="button"
-                        variant="outline"
-                        aria-labelledby={`${labelId} ${triggerId}`}
-                        aria-invalid={invalid}
-                        className={cn(
-                            'h-10 w-full justify-between gap-2 px-3 font-normal has-[>svg]:px-3',
-                            !value && 'text-muted-foreground',
-                        )}
-                    >
-                        {value
-                            ? dateFormat.format(readDate(value))
-                            : 'Select date'}
-                        <CalendarDays
-                            aria-hidden="true"
-                            className="text-muted-foreground"
-                        />
-                    </Button>
-                </DialogTrigger>
-                <DialogContent
-                    aria-describedby={undefined}
-                    className="max-h-[calc(100dvh-2rem)] max-w-[min(calc(100%-2rem),22rem)] overflow-y-auto p-5 sm:max-w-[22rem]"
-                    onOpenAutoFocus={(event) => {
-                        event.preventDefault();
-                        activeButton.current?.focus();
-                    }}
+                {value ? dateFormat.format(readDate(value)) : 'Select date'}
+                <CalendarDays
+                    aria-hidden="true"
+                    className="text-muted-foreground"
+                />
+            </Button>
+            {open && (
+                <div
+                    id={panelId}
+                    role="group"
+                    aria-labelledby={labelId}
+                    style={{ left: offset }}
+                    className="absolute top-full z-30 mt-1 grid w-72 max-w-[calc(100vw-2rem)] gap-2 rounded-md border bg-popover p-3 text-popover-foreground shadow-md"
                 >
-                    <DialogTitle className="pr-6">{label}</DialogTitle>
                     <div className="flex items-center justify-between gap-2">
                         <Button
                             type="button"
@@ -179,6 +225,10 @@ export function DatePicker({
                             variant="outline"
                             size="icon"
                             aria-label="Next month"
+                            disabled={Boolean(
+                                max &&
+                                dateValue(moveMonth(monthStart, 1)) > max,
+                            )}
                             onClick={() => showDate(moveMonth(activeDate, 1))}
                         >
                             <ChevronRight aria-hidden="true" />
@@ -210,54 +260,46 @@ export function DatePicker({
                                 const isActive = day === active;
 
                                 return (
-                                    <DialogClose asChild key={day}>
-                                        <Button
-                                            ref={
-                                                isActive
-                                                    ? activeButton
-                                                    : undefined
-                                            }
-                                            type="button"
-                                            variant={
-                                                day === value
-                                                    ? 'default'
-                                                    : 'ghost'
-                                            }
-                                            size="icon"
-                                            tabIndex={isActive ? 0 : -1}
-                                            aria-label={fullDateFormat.format(
-                                                date,
-                                            )}
-                                            aria-pressed={day === value}
-                                            aria-current={
-                                                day === currentDate
-                                                    ? 'date'
-                                                    : undefined
-                                            }
-                                            className="w-full tabular-nums aria-[current=date]:ring-1 aria-[current=date]:ring-ring aria-[current=date]:ring-inset"
-                                            onKeyDown={navigate}
-                                            onClick={() => onChange(day)}
-                                        >
-                                            {index + 1}
-                                        </Button>
-                                    </DialogClose>
+                                    <Button
+                                        key={day}
+                                        disabled={Boolean(max && day > max)}
+                                        ref={
+                                            isActive ? activeButton : undefined
+                                        }
+                                        type="button"
+                                        variant={
+                                            day === value ? 'default' : 'ghost'
+                                        }
+                                        size="icon"
+                                        tabIndex={isActive ? 0 : -1}
+                                        aria-label={fullDateFormat.format(date)}
+                                        aria-pressed={day === value}
+                                        aria-current={
+                                            day === currentDate
+                                                ? 'date'
+                                                : undefined
+                                        }
+                                        className="w-full tabular-nums aria-[current=date]:ring-1 aria-[current=date]:ring-ring aria-[current=date]:ring-inset"
+                                        onKeyDown={navigate}
+                                        onClick={() => select(day)}
+                                    >
+                                        {index + 1}
+                                    </Button>
                                 );
                             },
                         )}
                     </div>
-                    {value && (
-                        <DialogClose asChild>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => onChange('')}
-                            >
-                                Remove date
-                            </Button>
-                        </DialogClose>
+                    {value && !max && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => select('')}
+                        >
+                            Remove date
+                        </Button>
                     )}
-                </DialogContent>
-            </Dialog>
+                </div>
+            )}
         </div>
     );
 }

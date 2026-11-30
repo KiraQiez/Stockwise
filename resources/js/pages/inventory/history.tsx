@@ -186,13 +186,12 @@ export default function History({
             <div className="overflow-hidden rounded-lg border bg-card">
                 <InventoryTable
                     headings={[
-                        'Stock date',
-                        'Operation',
-                        'Stock',
+                        'Date',
+                        'Movement',
+                        'Product and location',
                         'On-hand change',
                         'Reserved change',
-                        'Posted by',
-                        'Traceability',
+                        'Details',
                     ]}
                     empty={
                         !movements.data.length
@@ -212,11 +211,6 @@ export default function History({
                                     {movement.kind.replaceAll('_', ' ')} #
                                     {movement.stock_operation_id}
                                 </p>
-                                {movement.reason && (
-                                    <p className="max-w-xs text-muted-foreground">
-                                        {movement.reason}
-                                    </p>
-                                )}
                             </td>
                             <td>
                                 <p>{movement.sku}</p>
@@ -231,70 +225,90 @@ export default function History({
                             <td className="tabular-nums">
                                 {quantity(movement.reserved_delta)}
                             </td>
-                            <td>
-                                {movement.actor_name}
-                                <br />
-                                <time
-                                    dateTime={movement.posted_at}
-                                    className="text-xs whitespace-nowrap text-muted-foreground"
-                                >
-                                    {movement.posted_at}
-                                </time>
-                            </td>
-                            <td className="min-w-36">
-                                <p>Movement #{movement.id}</p>
-                                {movement.origin_type === 'transfer' &&
-                                    movement.origin_id !== null && (
-                                        <Link
-                                            className="underline"
-                                            href={show(movement.origin_id)}
+                            <td className="min-w-32">
+                                <details>
+                                    <summary className="cursor-pointer font-medium">
+                                        View details
+                                    </summary>
+                                    <div className="space-y-2 pt-2 text-sm">
+                                        <p>Posted by {movement.actor_name}</p>
+                                        <time
+                                            dateTime={movement.posted_at}
+                                            className="block text-xs text-muted-foreground"
                                         >
-                                            Transfer #{movement.origin_id}
-                                        </Link>
-                                    )}
-                                {movement.origin_type === 'reservation' &&
-                                    movement.origin_id !== null && (
-                                        <p>Reservation #{movement.origin_id}</p>
-                                    )}
-                                {movement.corrects_movement_id !== null && (
-                                    <p>
-                                        Corrects #
-                                        {movement.corrects_movement_id}
-                                    </p>
-                                )}
-                                {movement.correction_id !== null && (
-                                    <p>
-                                        Corrected by #{movement.correction_id}
-                                    </p>
-                                )}
-                                {canCorrect &&
-                                    movement.correctable &&
-                                    movement.correction_id === null &&
-                                    [
-                                        'receive',
-                                        'dispatch',
-                                        'adjust',
-                                        'count',
-                                    ].includes(movement.kind) && (
-                                        <details>
-                                            <summary className="cursor-pointer text-muted-foreground">
-                                                Reverse movement
-                                            </summary>
-                                            <OperationForm
-                                                action={correct(movement.id)}
-                                                errorBag={`correct-${movement.id}`}
-                                                submit="Post reversal"
-                                                confirmation="Post a compensating movement for this entry?"
-                                            >
-                                                <Field
-                                                    label="Reason"
-                                                    name="reason"
-                                                    maxLength={500}
-                                                    required
-                                                />
-                                            </OperationForm>
-                                        </details>
-                                    )}
+                                            {movement.posted_at}
+                                        </time>
+                                        {movement.reason && (
+                                            <p className="max-w-xs text-muted-foreground">
+                                                {movement.reason}
+                                            </p>
+                                        )}
+                                        <p>Movement #{movement.id}</p>
+                                        {movement.origin_type === 'transfer' &&
+                                            movement.origin_id !== null && (
+                                                <Link
+                                                    className="underline"
+                                                    href={show(
+                                                        movement.origin_id,
+                                                    )}
+                                                >
+                                                    Transfer #
+                                                    {movement.origin_id}
+                                                </Link>
+                                            )}
+                                        {movement.origin_type ===
+                                            'reservation' &&
+                                            movement.origin_id !== null && (
+                                                <p>
+                                                    Reservation #
+                                                    {movement.origin_id}
+                                                </p>
+                                            )}
+                                        {movement.corrects_movement_id !==
+                                            null && (
+                                            <p>
+                                                Corrects #
+                                                {movement.corrects_movement_id}
+                                            </p>
+                                        )}
+                                        {movement.correction_id !== null && (
+                                            <p>
+                                                Corrected by #
+                                                {movement.correction_id}
+                                            </p>
+                                        )}
+                                        {canCorrect &&
+                                            movement.correctable &&
+                                            movement.correction_id === null &&
+                                            [
+                                                'receive',
+                                                'dispatch',
+                                                'adjust',
+                                                'count',
+                                            ].includes(movement.kind) && (
+                                                <details>
+                                                    <summary className="cursor-pointer text-muted-foreground">
+                                                        Reverse movement
+                                                    </summary>
+                                                    <OperationForm
+                                                        action={correct(
+                                                            movement.id,
+                                                        )}
+                                                        errorBag={`correct-${movement.id}`}
+                                                        submit="Post reversal"
+                                                        confirmation="Post a compensating movement for this entry?"
+                                                    >
+                                                        <Field
+                                                            label="Reason"
+                                                            name="reason"
+                                                            maxLength={500}
+                                                            required
+                                                        />
+                                                    </OperationForm>
+                                                </details>
+                                            )}
+                                    </div>
+                                </details>
                             </td>
                         </tr>
                     ))}

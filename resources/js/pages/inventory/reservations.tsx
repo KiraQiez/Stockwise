@@ -10,7 +10,7 @@ import {
     PostingFields,
     quantity,
 } from '@/features/inventory/controls';
-import { posting, resolveReservation } from '@/routes/inventory';
+import { index, posting, resolveReservation } from '@/routes/inventory';
 
 type Reservation = {
     id: number;
@@ -33,11 +33,20 @@ export default function Reservations({
             title="Reservations"
             description="Set stock aside for a future shipment. Reserved units stay on hand at their location and are excluded from available stock."
             action={
-                canManage && (
+                <div className="flex flex-wrap gap-2">
                     <Button asChild variant="outline">
-                        <Link href={posting()}>Post stock</Link>
+                        <Link href={index()}>Back to balances</Link>
                     </Button>
-                )
+                    {canManage && (
+                        <Button asChild>
+                            <Link
+                                href={posting({ query: { kind: 'reserve' } })}
+                            >
+                                Reserve stock
+                            </Link>
+                        </Button>
+                    )}
+                </div>
             }
         >
             <section className="overflow-hidden rounded-lg border bg-card">
@@ -59,7 +68,7 @@ export default function Reservations({
                     empty={
                         !reservations.data.length
                             ? canManage
-                                ? 'No reservations yet. Choose Reserve on the Post stock page to set units aside.'
+                                ? 'No reservations yet. Use Reserve stock to set units aside.'
                                 : 'No stock reservations have been recorded.'
                             : undefined
                     }

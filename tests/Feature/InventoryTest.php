@@ -184,6 +184,11 @@ test('inventory screens and writes honor capabilities and expose reconciliation 
     $this->actingAs(User::factory()->create()->assignRole('Procurement Officer'))
         ->get(route('inventory.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('canPost', false));
     $this->post(route('inventory.store'), $input)->assertForbidden();
+    $this->get(route('inventory.posting', ['kind' => 'receive']))->assertForbidden();
+    $this->actingAs(User::factory()->create()->assignRole('Warehouse Staff'))
+        ->get(route('inventory.posting', ['kind' => 'adjust']))->assertForbidden();
+    $this->get(route('inventory.posting', ['kind' => 'dispatch']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('kind', 'dispatch'));
 
     $this->actingAs($actor)->post(route('inventory.store'), [...$input, 'location_id' => $transit->id])->assertSessionHasErrors('location_id');
     $this->post(route('inventory.store'), $input)->assertRedirect(route('inventory.index'));
