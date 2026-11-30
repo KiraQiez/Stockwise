@@ -81,9 +81,6 @@ export default function User({ account, can, roles }: Props) {
                     >
                         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                             <h2 className="font-semibold">Account details</h2>
-                            <span className="text-xs text-muted-foreground">
-                                User ID <code>{account.id}</code>
-                            </span>
                             {account.uuid && (
                                 <span className="text-xs text-muted-foreground">
                                     UUID{' '}
