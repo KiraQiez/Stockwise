@@ -35,6 +35,9 @@ enum AuditEvent: string
     case StorageLocationUpdated = 'storage_location.updated';
     case StorageLocationArchived = 'storage_location.archived';
 
+    case StockPosted = 'stock.posted';
+    case StockThresholdUpdated = 'stock_threshold.updated';
+
     public function subjectType(): string
     {
         return match ($this) {
@@ -44,6 +47,8 @@ enum AuditEvent: string
             self::UnitOfMeasureCreated, self::UnitOfMeasureUpdated => 'unit_of_measure',
             self::WarehouseCreated, self::WarehouseUpdated, self::WarehouseArchived => 'warehouse',
             self::StorageLocationCreated, self::StorageLocationUpdated, self::StorageLocationArchived => 'storage_location',
+            self::StockPosted => 'stock_operation',
+            self::StockThresholdUpdated => 'stock_threshold',
             default => 'user',
         };
     }

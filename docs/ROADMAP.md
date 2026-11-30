@@ -1,6 +1,6 @@
 # Roadmap and implementation checklist
 
-Phase 3 is complete. Inventory is next. The showcase uses seeded demo sign-ins and custom roles. Identity audit records are written in the background. Public registration and user creation are disabled. Account status is active or inactive, and demo sign-in has no verification or MFA step. The original release plan tracks Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
+Phase 4 is complete. Procurement and Fulfillment are next. The showcase uses seeded demo sign-ins and custom roles. Identity audit records are written in the background. Public registration and user creation are disabled. Account status is active or inactive, and demo sign-in has no verification or MFA step. The original release plan tracks Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
 
 ## Milestones
 
@@ -10,7 +10,7 @@ Phase 3 is complete. Inventory is next. The showcase uses seeded demo sign-ins a
 | [1. Application foundation](#phase-1-application-foundation)           | SW-101–SW-103 | Complete                 | Clean checkout builds and passes the starter authentication suite on PostgreSQL 18.                                      |
 | [2. Identity and audit](#phase-2-identity-and-audit)                   | SW-201–SW-205 | Complete                 | Approval, permissions, revocation, and audit work through the application.                                               |
 | [3. Catalog and warehouse](#phase-3-catalog-and-warehouse)             | SW-301–SW-303 | Complete                 | Authorized staff can maintain products, warehouses, and locations. Archive guards are ready for operational integration. |
-| [4. Inventory](#phase-4-inventory)                                     | SW-401–SW-405 | Planned                  | Balances and movements reconcile after concurrent, retried, and failed postings.                                         |
+| [4. Inventory](#phase-4-inventory)                                     | SW-401–SW-405 | Complete                 | Inventory balances reconcile with the ledger, reservations and transit. Verified with concurrent PostgreSQL postings.    |
 | [5. Procurement and fulfillment](#phase-5-procurement-and-fulfillment) | SW-501–SW-504 | Planned                  | Partial receipts, shipments, and cancellations preserve stock and order history.                                         |
 | [6. Analytics](#phase-6-analytics)                                     | SW-601–SW-603 | Planned                  | Dashboard totals reconcile and authorized CSV exports match their filters.                                               |
 | [8. Production readiness](#phase-8-production-readiness)               | SW-801–SW-805 | Planned                  | Staging rehearsal, security review, pilot checks, and restore drill pass.                                                |
@@ -77,16 +77,23 @@ Follow-up work added optional warehouse manager assignment, full-width create fo
 
 ### Phase 4 Inventory
 
-- [ ] **SW-401 · Establish location balances and the movement ledger** · P0
+The Inventory workspace covers stand-alone receipts and dispatches, transfers, reservations, movement history, physical counts, linked corrections, and low-stock thresholds. Local verification used PostgreSQL 18, the full Pest suite, Pint, PHPStan, the production build, lint, and TypeScript. A seeded Phase 3 database upgraded with the documented Inventory grants. Desktop and mobile browser flows covered stock posting, transfer dispatch and resolution, reservation dispatch and release, counts, and thresholds.
+
+- [x] **SW-401 · Establish location balances and the movement ledger** · P0
     - **Depends on.** Phase 3. **FR-003–FR-006.** **Verify.** PostgreSQL enforces unique product/location balances and rejects negative or inconsistent on-hand and reserved quantities. Posted movements retain their origins.
-- [ ] **SW-402 · Post receipts, dispatches, and adjustments** · P0
+    - **Evidence.** PostgreSQL migrations install the balance and ledger constraints. Concurrent first receipts shared one balance row, and movement records identify the actor, operation and origin.
+- [x] **SW-402 · Post receipts, dispatches, and adjustments** · P0
     - **Depends on.** SW-401. **FR-003, FR-005, FR-006.** **Verify.** Identical retries post once, conflicting retries are rejected, and a failed write rolls back balance, ledger, and audit. Competing dispatches cannot oversell.
-- [ ] **SW-403 · Track transfers from dispatch through receipt** · P0
+    - **Evidence.** Tests cover normalized retries, conflicting payloads, authorization on replay, competing dispatches, and transaction rollback when audit recording fails.
+- [x] **SW-403 · Track transfers from dispatch through receipt** · P0
     - **Depends on.** SW-402. **FR-004.** **Verify.** Dispatch moves stock into transit. Partial receipt adds only the confirmed quantity at the destination. Return and loss resolve the remainder with a traceable posting.
-- [ ] **SW-404 · Reserve and release available stock** · P0
+    - **Evidence.** Tests and the browser flow dispatched 10, received 8, returned 1 and wrote off 1. A failed multiline dispatch rolled back every stock change and left the transfer in draft.
+- [x] **SW-404 · Reserve and release available stock** · P0
     - **Depends on.** SW-402. **FR-005.** **Verify.** Competing allocations cannot reserve more than is available. Release and dispatch update reservation history and availability consistently.
-- [ ] **SW-405 · Reconcile counts and configure low-stock thresholds** · P1
+    - **Evidence.** Independent PostgreSQL connections could not reserve beyond availability. A partial reserved dispatch and remainder release reconciled against balances and history.
+- [x] **SW-405 · Reconcile counts and configure low-stock thresholds** · P1
     - **Depends on.** SW-403, SW-404. **FR-006.** **Verify.** Reconciliation matches balances, movements, open reservations, and transit. A stale count requires review, and corrections leave linked history.
+    - **Evidence.** Tests cover stale counts, linked corrections, discrepancy detection, threshold updates, and real stock blocking master-data archival. Phase 5 will add open purchase and fulfillment work to those archive checks.
 
 ### Phase 5 Procurement and fulfillment
 

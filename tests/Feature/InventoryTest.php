@@ -1,0 +1,195 @@
+<?php
+
+use App\Models\User;
+use App\Modules\Audit\Actions\RecordAudit;
+use App\Modules\Catalog\Actions\ManageCatalog;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Identity\Capability;
+use App\Modules\Inventory\Actions\ManageReservations;
+use App\Modules\Inventory\Actions\ManageStock;
+use App\Modules\Inventory\Actions\ManageTransfers;
+use App\Modules\Inventory\Queries\ReconcileInventory;
+use App\Modules\Warehouse\Actions\ManageWarehouses;
+use App\Modules\Warehouse\Models\StorageLocation;
+use Database\Seeders\IdentityPermissionsSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+
+beforeEach(function () {
+    $this->seed(IdentityPermissionsSeeder::class);
+});
+
+function stockKey(): string
+{
+    return Str::uuid()->toString();
+}
+
+/** @return array{User, Product, StorageLocation, StorageLocation, StorageLocation} */
+function stockFixture(): array
+{
+    $actor = User::factory()->create()->assignRole('Administrator');
+    $product = Product::factory()->create();
+    $warehouses = app(ManageWarehouses::class);
+    $source = $warehouses->saveWarehouse($actor, null, ['name' => 'North', 'code' => 'NORTH']);
+    $destination = $warehouses->saveWarehouse($actor, null, ['name' => 'South', 'code' => 'SOUTH']);
+
+    return [
+        $actor, $product, StorageLocation::factory()->for($source)->create(), StorageLocation::factory()->for($destination)->create(),
+        $source->locations()->where('is_transit', true)->sole(),
+    ];
+}
+
+function stockBalance(int $product, int $location): ?object
+{
+    return DB::table('stock_levels')->where(['product_id' => $product, 'location_id' => $location])->first();
+}
+
+test('stock posting is idempotent and authorizes replays before reading the result', function () {
+    [$actor, $product, $source] = stockFixture();
+    $stock = app(ManageStock::class);
+    $key = stockKey();
+    $first = $stock->receive($actor, $key, $product->id, $source->id, '10', 'Initial stock');
+
+    expect($stock->receive($actor, $key, $product->id, $source->id, '10.0', 'Initial stock'))->toBe($first);
+    expect(fn () => $stock->receive($actor, $key, $product->id, $source->id, '11', 'Initial stock'))
+        ->toThrow(ConflictHttpException::class);
+    expect(fn () => $stock->receive($actor, stockKey(), $product->id, $source->id, '0.5', 'Invalid whole unit'))
+        ->toThrow(ValidationException::class);
+
+    $this->assertDatabaseCount('stock_operations', 1);
+    $this->assertDatabaseCount('stock_movements', 1);
+    $this->assertDatabaseHas('audit_records', ['action' => 'stock.posted', 'operation_id' => $key]);
+    expect(stockBalance($product->id, $source->id)->on_hand)->toBe('10.000000');
+
+    $actor->removeRole('Administrator');
+    expect($actor->fresh()->can(Capability::ReceiveStock->value))->toBeFalse();
+    expect(fn () => $stock->receive($actor, $key, $product->id, $source->id, '10', 'Initial stock'))
+        ->toThrow(AuthorizationException::class);
+});
+
+test('a failed audit record rolls back the stock level, ledger and operation claim', function () {
+    [$actor, $product, $source] = stockFixture();
+    $this->mock(RecordAudit::class, function ($audit): void {
+        $audit->shouldReceive('handle')->once()->andThrow(new RuntimeException('Audit unavailable'));
+    });
+
+    expect(fn () => app(ManageStock::class)->receive($actor, stockKey(), $product->id, $source->id, '3', 'Receipt'))
+        ->toThrow(RuntimeException::class, 'Audit unavailable');
+    $this->assertDatabaseCount('stock_levels', 0);
+    $this->assertDatabaseCount('stock_movements', 0);
+    $this->assertDatabaseCount('stock_operations', 0);
+});
+
+test('reservations protect availability and shipment and release update both balances and history', function () {
+    [$actor, $product, $source] = stockFixture();
+    $stock = app(ManageStock::class);
+    $reservations = app(ManageReservations::class);
+    $stock->receive($actor, stockKey(), $product->id, $source->id, '10', 'Receipt');
+    $operation = $reservations->reserve($actor, stockKey(), $product->id, $source->id, '7', 'Hold');
+    $reservation = DB::table('stock_reservations')->where('stock_operation_id', $operation)->firstOrFail();
+    expect(fn () => $stock->dispatch($actor, stockKey(), $product->id, $source->id, '4', 'Dispatch'))
+        ->toThrow(ValidationException::class);
+    expect(fn () => $reservations->reserve($actor, stockKey(), $product->id, $source->id, '4', 'Second hold'))
+        ->toThrow(ValidationException::class);
+
+    $reservations->dispatch($actor, stockKey(), $reservation->id, '4', 'Ship');
+    $reservations->release($actor, stockKey(), $reservation->id, '3', 'Cancel remainder');
+    expect(stockBalance($product->id, $source->id)->on_hand)->toBe('6.000000')
+        ->and(stockBalance($product->id, $source->id)->reserved)->toBe('0.000000')
+        ->and(app(ReconcileInventory::class)->discrepancies()['total'])->toBe(0);
+    $this->assertDatabaseCount('stock_operations', 4);
+    $this->assertDatabaseCount('stock_movements', 4);
+});
+
+test('transfer posting keeps stock in transit until receipt, return or loss', function () {
+    [$actor, $product, $source, $destination, $transit] = stockFixture();
+    $stock = app(ManageStock::class);
+    $transfers = app(ManageTransfers::class);
+    $stock->receive($actor, stockKey(), $product->id, $source->id, '15', 'Receipt');
+    $items = [['product_id' => $product->id, 'quantity' => '10']];
+    $key = stockKey();
+    $id = $transfers->draft($actor, $key, $source->id, $destination->id, $items);
+    expect($transfers->draft($actor, $key, $source->id, $destination->id, $items))->toBe($id);
+    $transfers->dispatch($actor, stockKey(), $id);
+    expect(stockBalance($product->id, $destination->id))->toBeNull()
+        ->and(stockBalance($product->id, $transit->id)->on_hand)->toBe('10.000000');
+
+    $transfers->receive($actor, stockKey(), $id, $product->id, '8');
+    expect(fn () => $transfers->receive($actor, stockKey(), $id, $product->id, '3'))->toThrow(ValidationException::class);
+    $transfers->returnToSource($actor, stockKey(), $id, $product->id, '1', 'Returned');
+    $transfers->writeOff($actor, stockKey(), $id, $product->id, '1', 'Damaged');
+    expect(stockBalance($product->id, $source->id)->on_hand)->toBe('6.000000')
+        ->and(stockBalance($product->id, $destination->id)->on_hand)->toBe('8.000000')
+        ->and(stockBalance($product->id, $transit->id)->on_hand)->toBe('0.000000')
+        ->and(DB::table('stock_transfers')->where('id', $id)->value('status'))->toBe('closed')
+        ->and(app(ReconcileInventory::class)->discrepancies()['total'])->toBe(0);
+});
+
+test('a failed multiline transfer leaves every balance, movement and draft unchanged', function () {
+    [$actor, $product, $source, $destination, $transit] = stockFixture();
+    $other = Product::factory()->create();
+    app(ManageStock::class)->receive($actor, stockKey(), $product->id, $source->id, '5', 'Receipt');
+    $transfers = app(ManageTransfers::class);
+    $id = $transfers->draft($actor, stockKey(), $source->id, $destination->id, [
+        ['product_id' => $product->id, 'quantity' => '3'],
+        ['product_id' => $other->id, 'quantity' => '1'],
+    ]);
+    expect(fn () => $transfers->dispatch($actor, stockKey(), $id))->toThrow(ValidationException::class);
+    expect(stockBalance($product->id, $source->id)->on_hand)->toBe('5.000000')
+        ->and(stockBalance($product->id, $transit->id))->toBeNull()
+        ->and(DB::table('stock_transfers')->where('id', $id)->value('status'))->toBe('draft');
+    $this->assertDatabaseCount('stock_movements', 1);
+    $this->assertDatabaseCount('stock_operations', 2);
+
+    $transfers->cancel($actor, stockKey(), $id, 'No stock');
+    expect(DB::table('stock_transfers')->where('id', $id)->value('status'))->toBe('cancelled');
+});
+
+test('counts detect stale revisions, corrections retain links and archive checks use live balances', function () {
+    [$actor, $product, $source] = stockFixture();
+    $stock = app(ManageStock::class);
+    $receipt = $stock->receive($actor, stockKey(), $product->id, $source->id, '8', 'Receipt');
+    $movement = DB::table('stock_movements')->where('stock_operation_id', $receipt)->value('id');
+    expect(fn () => $stock->count($actor, stockKey(), $product->id, $source->id, 0, '2', 'Stale'))
+        ->toThrow(ValidationException::class);
+    expect(fn () => app(ManageCatalog::class)->archiveProduct($actor, $product))->toThrow(ValidationException::class);
+    expect(fn () => app(ManageWarehouses::class)->archiveLocation($actor, $source->warehouse, $source))->toThrow(ValidationException::class);
+
+    $stock->correct($actor, stockKey(), $movement, 'Wrong receipt');
+    $this->assertDatabaseHas('stock_movements', ['corrects_movement_id' => $movement, 'on_hand_delta' => '-8']);
+    $stock->count($actor, stockKey(), $product->id, $source->id, 2, '3', 'Physical count');
+    $stock->threshold($actor, $product->id, null, '4');
+    $stock->threshold($actor, $product->id, null, '5');
+    $this->assertDatabaseCount('stock_thresholds', 1);
+    $this->assertDatabaseHas('stock_thresholds', ['product_id' => $product->id, 'minimum' => '5']);
+    expect(app(ReconcileInventory::class)->discrepancies()['total'])->toBe(0);
+
+    DB::table('stock_levels')->where('product_id', $product->id)->update(['on_hand' => '2']);
+    expect(app(ReconcileInventory::class)->discrepancies()['total'])->toBe(1);
+});
+
+test('inventory screens and writes honor capabilities and expose reconciliation and movement history', function () {
+    [$actor, $product, $source, , $transit] = stockFixture();
+    $input = [
+        'kind' => 'receive', 'operation_key' => stockKey(), 'product_id' => $product->id,
+        'location_id' => $source->id, 'quantity' => '6', 'reason' => 'Opening balance',
+    ];
+
+    $this->get(route('inventory.index'))->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->create()->assignRole('Procurement Officer'))
+        ->get(route('inventory.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('canPost', false));
+    $this->post(route('inventory.store'), $input)->assertForbidden();
+
+    $this->actingAs($actor)->post(route('inventory.store'), [...$input, 'location_id' => $transit->id])->assertSessionHasErrors('location_id');
+    $this->post(route('inventory.store'), $input)->assertRedirect(route('inventory.index'));
+    $this->post(route('inventory.store'), [...$input, 'quantity' => '7'])->assertConflict();
+    $this->get(route('inventory.history', ['product' => $product->id, 'location' => $source->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('movements.data', 1)->where('movements.data.0.reason', 'Opening balance'));
+    $this->post(route('inventory.threshold'), ['product_id' => $product->id, 'minimum' => '7', 'warehouse_id' => 'all'])->assertSessionHasNoErrors();
+    $this->get(route('inventory.reconciliation'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('discrepancies.total', 0)->where('thresholds.data.0.is_low', true)->where('thresholds.data.0.available', '6.000000'));
+});

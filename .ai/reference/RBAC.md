@@ -6,7 +6,7 @@ StockWise uses Spatie Laravel Permission v8 with the Fortify `web` guard. A user
 
 Declare capability identifiers in code using `module.verb` and seed implemented capabilities idempotently. Keep administrator edits to ordinary roles across deployments. Reconcile the protected Super Admin role with the registered catalog. Authorize business actions by capability and require a matching policy for record-specific actions. The UI may customize which permissions belong to each role. The capability catalog itself is maintained by the application.
 
-This matrix defines initial grants as capabilities ship. The showcase seeds account and role capabilities. Super Admin receives all implemented capabilities. Future modules register their own implemented capabilities and default grants while preserving existing customizations.
+This matrix defines initial grants as capabilities ship. The showcase seeds the implemented Identity, Catalog, Warehouse, and Inventory capabilities. Super Admin receives all implemented capabilities. Future modules register their own implemented capabilities and default grants while preserving existing customizations.
 
 | Capabilities                                                                                                                                 | Other initial roles                                                    |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |

@@ -14,6 +14,7 @@ export type Auth = {
     can: {
         viewUsers: boolean;
         viewRoles: boolean;
+        viewInventory: boolean;
         viewProducts: boolean;
         viewWarehouses: boolean;
     };

@@ -21,4 +21,12 @@ enum Capability: string
     case ArchiveProducts = 'products.archive';
     case ViewWarehouses = 'warehouses.view';
     case ManageWarehouses = 'warehouses.manage';
+    case ViewInventory = 'inventory.view';
+    case ReceiveStock = 'inventory.receive';
+    case DispatchStock = 'inventory.dispatch';
+    case AdjustStock = 'inventory.adjust';
+    case TransferStock = 'inventory.transfer';
+    case ReceiveTransfers = 'inventory.transfer_receive';
+    case ReconcileStock = 'inventory.reconcile';
+    case ManageStockThresholds = 'inventory.manage_thresholds';
 }

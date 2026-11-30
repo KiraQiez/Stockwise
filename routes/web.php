@@ -22,3 +22,4 @@ require __DIR__.'/settings.php';
 require __DIR__.'/administration.php';
 require __DIR__.'/catalog.php';
 require __DIR__.'/warehouses.php';
+require __DIR__.'/inventory.php';
