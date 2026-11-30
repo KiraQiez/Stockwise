@@ -135,10 +135,10 @@ test('the demo user form is available to administrators but submissions never cr
 
     $this->post(route('admin.users.store'), $input)
         ->assertRedirect($form)
-        ->assertSessionHasErrors(['creation' => 'User creation is disabled in this demo.']);
+        ->assertSessionHasErrors(['creation' => 'This feature is unavailable in demo mode.']);
 
     $this->postJson(route('admin.users.store'), $input)
-        ->assertForbidden()->assertJsonPath('message', 'User creation is disabled.');
+        ->assertForbidden()->assertJsonPath('message', 'This feature is unavailable in demo mode.');
 
     $this->assertDatabaseMissing('users', ['email' => 'newhire@example.com']);
     Notification::assertNothingSent();

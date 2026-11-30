@@ -4,6 +4,7 @@ use App\Modules\Identity\Models\Role;
 
 return [
     'password' => 'password',
+    'disabled_message' => 'This feature is unavailable in demo mode.',
 
     'accounts' => [
         'superadmin@example.com' => ['name' => 'Super Admin', 'role' => Role::SUPER_ADMIN],

@@ -78,10 +78,10 @@ class UsersController
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize(Capability::ViewUsers->value);
-        abort_if($request->expectsJson(), 403, 'User creation is disabled.');
+        abort_if($request->expectsJson(), 403, config('showcase.disabled_message'));
 
         return to_route('admin.users.create')->withErrors([
-            'creation' => 'User creation is disabled in this demo.',
+            'creation' => config('showcase.disabled_message'),
         ]);
     }
 

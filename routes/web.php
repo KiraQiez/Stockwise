@@ -7,11 +7,11 @@ Route::get('/', fn () => auth()->check() ? to_route('dashboard') : to_route('log
 
 Route::inertia('register', 'auth/register')->name('register');
 Route::post('register', fn () => throw ValidationException::withMessages([
-    'email' => 'Registration is disabled. Use a demo account to explore StockWise.',
+    'email' => config('showcase.disabled_message'),
 ]))->name('register.store');
 
 Route::post('forgot-password', fn () => throw ValidationException::withMessages([
-    'reset' => 'Password reset emails are disabled in this demo. Use a demo account to sign in.',
+    'reset' => config('showcase.disabled_message'),
 ])->redirectTo(route('password.request')))->middleware('guest')->name('password.email');
 
 Route::middleware(['auth', 'account.active'])->group(function () {

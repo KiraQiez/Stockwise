@@ -21,7 +21,7 @@ test('the public reset form shows a demo error and sends no email', function () 
 
     $this->post(route('password.email'), ['email' => $user->email])
         ->assertRedirect(route('password.request'))
-        ->assertSessionHasErrors(['reset' => 'Password reset emails are disabled in this demo. Use a demo account to sign in.']);
+        ->assertSessionHasErrors(['reset' => 'This feature is unavailable in demo mode.']);
 
     $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
     Notification::assertNothingSent();

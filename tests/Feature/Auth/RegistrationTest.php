@@ -15,7 +15,7 @@ test('public registration submissions are refused with a form error', function (
         'password' => 'password',
         'password_confirmation' => 'password',
     ])->assertRedirect(route('register'))
-        ->assertSessionHasErrors(['email' => 'Registration is disabled. Use a demo account to explore StockWise.']);
+        ->assertSessionHasErrors(['email' => 'This feature is unavailable in demo mode.']);
 
     $this->assertGuest();
     $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
