@@ -27,9 +27,9 @@ artisan +args:
 migrate:
     docker compose exec app php artisan migrate --no-interaction
 
-# Seed the demo accounts.
+# Seed the demo workspace.
 seed:
-    docker compose exec app php artisan db:seed --class=DemoUsersSeeder --no-interaction
+    docker compose exec app php artisan db:seed --class=DemoSeeder --no-interaction
 
 # Run Pest with an isolated PostgreSQL database.
 test *args:

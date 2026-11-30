@@ -49,7 +49,7 @@ Enable PHP's `pcntl` extension to run the test that exercises concurrent Super A
 
 ## Demo accounts
 
-After migrating a local database, run `php artisan db:seed --class=DemoUsersSeeder --no-interaction` to create seven active demo accounts. Existing accounts keep their passwords, roles, and status.
+The Docker startup seeds the demo workspace. To seed it again, run `just seed`. For a local setup without Docker, run `php artisan db:seed --class=DemoSeeder --no-interaction` after migrating. Existing demo accounts keep their passwords, roles, and status.
 
 | Email                            | Role                |
 | -------------------------------- | ------------------- |
@@ -63,9 +63,9 @@ After migrating a local database, run `php artisan db:seed --class=DemoUsersSeed
 
 Each demo account starts with the password `password`. Visiting `/` redirects guests to the login page and signed-in users to the dashboard. Sign in with the email and password form, or pick an account from the demo list below the Log in button. The demo Super Admin and Administrator can open Access & Permission after sign-in and use their password to confirm sensitive changes. Submitting Register, Create user, or Forgot password shows a demo-mode error. The status migration converts any legacy pending account to inactive and preserves its history.
 
-## Optional Catalog and Warehouse data
+## Demo catalog, warehouses, and inventory
 
-Run `just artisan db:seed --class=DemoMasterDataSeeder --no-interaction` to add a demonstration product, category, unit, warehouse, and storage bin. The seeder also creates the demo warehouse’s transit location and preserves existing records when rerun.
+The demo workspace includes products, categories, units, warehouses, storage locations, balances, stock movements, reservations, transfers, and low-stock thresholds. Rerunning the seeder preserves existing records and avoids posting demo stock twice. To seed only the catalog and warehouses, run `just artisan db:seed --class=DemoMasterDataSeeder --no-interaction`.
 
 ## Product image storage
 

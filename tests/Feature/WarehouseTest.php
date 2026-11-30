@@ -104,9 +104,9 @@ test('optional demo master data seeding preserves edits and does not duplicate r
     $this->seed(DemoMasterDataSeeder::class);
 
     expect($warehouse->fresh()->name)->toBe('Local demo warehouse')
-        ->and($warehouse->locations()->count())->toBe(2)
+        ->and($warehouse->locations()->count())->toBe(3)
         ->and($warehouse->locations()->where('is_transit', true)->count())->toBe(1);
-    $this->assertDatabaseCount('products', 1);
+    $this->assertDatabaseCount('products', 5);
 });
 
 test('warehouse manager assignments are optional and new assignments require active warehouse management access', function () {

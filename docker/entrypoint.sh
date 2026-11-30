@@ -12,7 +12,7 @@ if [ "$1" = web ]; then
     fi
 
     php artisan migrate --no-interaction
-    php artisan db:seed --class=DemoUsersSeeder --no-interaction
+    php artisan db:seed --class=DemoSeeder --no-interaction
 
     exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
 fi
