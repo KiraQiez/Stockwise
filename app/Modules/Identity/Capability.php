@@ -15,5 +15,4 @@ enum Capability: string
     case AssignRoles = 'roles.assign';
     case ManageRolePermissions = 'roles.manage_permissions';
     case ManageProtectedRoles = 'roles.manage_protected';
-    case ViewAudit = 'audit.view';
 }

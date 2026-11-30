@@ -8,7 +8,7 @@ Administrators approve staff and manage roles. Warehouse managers oversee stock 
 
 ## First showcase release
 
-- Sign in with one of the seven seeded demo accounts. Showcase custom roles, grouped capabilities, account status changes, and audit history.
+- Sign in with one of the seven seeded demo accounts. Showcase custom roles, grouped capabilities, and account status changes in Access & Permission.
 - Maintain products, categories, stock-keeping units, units of measure, reference costs, warehouses, and storage locations.
 - Receive, dispatch, adjust, and transfer stock. Show on-hand, reserved, available, and in-transit quantities. Reconcile balances against immutable movement history.
 - Manage suppliers, approved purchase orders, partial receipts, outbound orders, reservations, and shipments.

@@ -46,7 +46,6 @@ class HandleInertiaRequests extends Middleware
                 'can' => [
                     'viewUsers' => $user?->can(Capability::ViewUsers->value) ?? false,
                     'viewRoles' => $user?->can(Capability::ViewRoles->value) ?? false,
-                    'viewAudit' => $user?->can(Capability::ViewAudit->value) ?? false,
                 ],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

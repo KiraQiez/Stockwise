@@ -26,7 +26,7 @@ function identityProof(): array
     return ['auth.password_confirmed_at' => now()->getTimestamp()];
 }
 
-test('an administrator assigns an existing account roles and can find its audit record', function () {
+test('an administrator assigns an existing account roles and records the change', function () {
     $actor = demoIdentityUser('Administrator');
     $user = User::factory()->unverified()->create();
     $role = Role::findByName('Warehouse Staff', 'web');
@@ -42,11 +42,15 @@ test('an administrator assigns an existing account roles and can find its audit 
 
     $this->get(route('admin.users.index', ['search' => $user->email, 'status' => 'active', 'role' => $role->id]))
         ->assertInertia(fn (Assert $page) => $page->component('admin/users')->has('users.data', 1)->where('users.data.0.id', $user->id));
-    $this->get(route('admin.audit.index', ['actor' => $actor->id, 'action' => 'user.roles_changed', 'subject' => $user->id]))
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/audit')->has('records.data', 1)
-            ->where('records.data.0.subject_id', $user->id)
-            ->missing('records.data.0.details.email'));
+
+    $record = DB::table('audit_records')->where([
+        'actor_id' => $actor->id,
+        'action' => 'user.roles_changed',
+        'subject_id' => $user->id,
+    ])->firstOrFail();
+
+    expect(json_decode($record->details, true, flags: JSON_THROW_ON_ERROR))
+        ->not->toHaveKey('email');
 });
 
 test('the retired approval route is unavailable and protected role grants remain restricted', function () {
@@ -73,8 +77,14 @@ test('an administrator can open the create role page with grantable permissions'
                 $options = $permissions->keyBy('name');
 
                 return $options[Capability::ViewRoles->value]['assignable']
-                    && ! $options[Capability::ManageProtectedRoles->value]['assignable'];
+                    && ! $options[Capability::ManageProtectedRoles->value]['assignable']
+                    && ! $options->has('audit.view');
             }));
+});
+
+test('the audit history page is unavailable even to an administrator', function () {
+    $this->actingAs(demoIdentityUser('Administrator'))
+        ->get('/admin/audit')->assertNotFound();
 });
 
 test('role creation is restricted to authorized signed-in users', function () {
@@ -86,30 +96,33 @@ test('role creation is restricted to authorized signed-in users', function () {
 
 test('an administrator manages custom roles and revocation applies to an existing session', function () {
     $actor = demoIdentityUser('Administrator');
-    $viewAudit = Permission::findByName(Capability::ViewAudit->value, 'web');
+    $viewUsers = Permission::findByName(Capability::ViewUsers->value, 'web');
     $viewRoles = Permission::findByName(Capability::ViewRoles->value, 'web');
 
     $this->actingAs($actor)->withSession(identityProof())
-        ->post(route('admin.roles.store'), ['name' => 'Auditor', 'description' => 'Reads audit history', 'permission_ids' => [$viewAudit->id, $viewRoles->id]])
+        ->post(route('admin.roles.store'), ['name' => 'Access Reviewer', 'description' => 'Reviews accounts and roles', 'permission_ids' => [$viewUsers->id, $viewRoles->id]])
         ->assertSessionHasNoErrors();
-    $role = Role::findByName('Auditor', 'web');
-    $auditor = demoIdentityUser($role);
+    $role = Role::findByName('Access Reviewer', 'web');
+    $reviewer = demoIdentityUser($role);
 
-    $this->actingAs($auditor)->withSession(identityProof())
-        ->get(route('admin.audit.index'))->assertOk();
+    $this->actingAs($reviewer)->withSession(identityProof())
+        ->get(route('admin.users.index'))->assertOk();
     $this->actingAs($actor)->withSession(identityProof())
-        ->patch(route('admin.roles.update', $role), ['name' => 'Auditor', 'permission_ids' => [$viewRoles->id]])->assertSessionHasNoErrors();
+        ->patch(route('admin.roles.update', $role), ['name' => 'Access Reviewer', 'permission_ids' => [$viewRoles->id]])->assertSessionHasNoErrors();
 
-    $this->actingAs($auditor->fresh())->withSession(identityProof())
-        ->get(route('admin.audit.index'))->assertForbidden();
-    $this->get(route('admin.roles.show', $role))->assertInertia(fn (Assert $page) => $page->has('members.data', 1));
+    $this->actingAs($reviewer->fresh())->withSession(identityProof())
+        ->get(route('admin.users.index'))->assertForbidden();
+    $this->get(route('admin.roles.show', $role))->assertInertia(fn (Assert $page) => $page
+        ->where('auth.can.viewUsers', false)
+        ->where('auth.can.viewRoles', true)
+        ->missing('members'));
 
     $this->actingAs($actor)->withSession(identityProof())
-        ->patch(route('admin.roles.update', $role), ['name' => 'Auditor', 'permission_ids' => []])->assertSessionHasNoErrors();
+        ->patch(route('admin.roles.update', $role), ['name' => 'Access Reviewer', 'permission_ids' => []])->assertSessionHasNoErrors();
     expect($role->fresh()->permissions)->toBeEmpty();
     $this->delete(route('admin.roles.destroy', $role))->assertSessionHasErrors('role');
-    $auditor->removeRole($role);
-    $this->get(route('admin.roles.index', ['search' => 'Auditor']))
+    $reviewer->removeRole($role);
+    $this->get(route('admin.roles.index', ['search' => 'Access Reviewer']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('roles.data.0.can_update', true)
             ->where('roles.data.0.can_delete', true));
@@ -121,7 +134,7 @@ test('role editors cannot grant capabilities they lack or modify their own role'
     $role = Role::create(['name' => 'Delegated editor', 'guard_name' => 'web']);
     $role->syncPermissions([Capability::CreateRoles->value, Capability::UpdateRoles->value, Capability::ManageRolePermissions->value]);
     $actor = demoIdentityUser($role);
-    $view = Permission::findByName(Capability::ViewAudit->value, 'web');
+    $view = Permission::findByName(Capability::ViewUsers->value, 'web');
 
     $this->actingAs($actor)->withSession(identityProof())
         ->post(route('admin.roles.store'), ['name' => 'Unapproved', 'permission_ids' => [$view->id]])->assertForbidden();
@@ -238,10 +251,10 @@ test('filtered users stay sorted across pages and reject unsupported sorting', f
         ->assertJsonValidationErrors(['sort', 'direction']);
 });
 
-test('roles can be sorted by member count and their assigned users can be filtered', function () {
+test('roles can be sorted by member count and role details omit assigned users', function () {
     $actor = demoIdentityUser('Administrator');
     $role = Role::findByName('Warehouse Staff', 'web');
-    $member = User::factory()->create(['name' => 'Jordan Turner'])->assignRole($role);
+    demoIdentityUser($role);
     demoIdentityUser($role);
 
     $this->actingAs($actor)->get(route('admin.roles.index', ['sort' => 'users_count', 'direction' => 'desc']))
@@ -256,10 +269,12 @@ test('roles can be sorted by member count and their assigned users can be filter
             ->where('roles.data.0.can_update', false)
             ->where('roles.data.0.can_delete', false));
 
-    $this->get(route('admin.roles.show', ['role' => $role, 'search' => 'jordan', 'sort' => 'email']))
+    $this->get(route('admin.roles.show', $role))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('members.data', 1)
-            ->where('members.data.0.id', $member->id));
+            ->component('admin/role')
+            ->where('role.id', $role->id)
+            ->where('canDelete', false)
+            ->missing('members'));
 });
 
 test('staff without user administration access cannot access or submit the demo user form', function () {

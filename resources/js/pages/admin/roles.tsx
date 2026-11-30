@@ -1,6 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import AccessHeader from '@/features/identity/access-header';
 import {
     Field,
     Pages,
@@ -40,15 +41,13 @@ export default function Roles({
 }) {
     return (
         <div className="space-y-6 p-4 sm:p-6">
-            <Head title="Roles" />
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <h1 className="text-2xl font-semibold">Roles</h1>
+            <AccessHeader section="Roles">
                 {canCreate && (
                     <Button asChild>
                         <Link href={create()}>Create role</Link>
                     </Button>
                 )}
-            </div>
+            </AccessHeader>
             <TableFilters
                 action={index.url()}
                 sorting={sorting}

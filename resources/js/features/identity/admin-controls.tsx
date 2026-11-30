@@ -230,7 +230,7 @@ export function TableFilters({
             onSubmit={applyFilters}
             className="space-y-3 rounded-lg border bg-muted/25 p-4"
         >
-            <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-0 [&>div]:basis-full sm:[&>div]:max-w-44 sm:[&>div]:flex-[1_1_9rem] sm:[&>div:has(input[type=search])]:max-w-none sm:[&>div:has(input[type=search])]:flex-[2_1_14rem]">
+            <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-0 [&>div]:basis-full sm:[&>div]:max-w-44 sm:[&>div]:flex-[1_1_9rem] sm:[&>div:has(input[type=search])]:max-w-72 sm:[&>div:has(input[type=search])]:flex-[1_1_16rem]">
                 {children}
                 <span className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto">
                     <Button type="submit" disabled={processing}>

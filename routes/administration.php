@@ -1,6 +1,5 @@
 <?php
 
-use App\Modules\Audit\Http\Controllers\AuditController;
 use App\Modules\Identity\Http\Controllers\RolesController;
 use App\Modules\Identity\Http\Controllers\UsersController;
 use Illuminate\Support\Facades\Route;
@@ -13,7 +12,6 @@ Route::middleware(['auth', 'account.active'])->prefix('admin')->name('admin.')->
     Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
     Route::get('roles/create', [RolesController::class, 'create'])->name('roles.create');
     Route::get('roles/{role}', [RolesController::class, 'show'])->name('roles.show');
-    Route::get('audit', AuditController::class)->name('audit.index');
 
     Route::middleware('password.confirm:password.confirm,900')->group(function () {
         Route::delete('users/{user}', [UsersController::class, 'destroy'])->name('users.destroy');

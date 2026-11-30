@@ -1,6 +1,6 @@
 # Roadmap and implementation checklist
 
-Phase 2 is complete on `staging`. Catalog and Warehouse are next. The showcase uses seeded demo sign-ins, custom roles, and identity audit history. Public registration and user creation are disabled. Account status is active or inactive, and demo sign-in has no verification or MFA step. The original release plan tracks Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
+Phase 2 is complete on `staging`. Catalog and Warehouse are next. The showcase uses seeded demo sign-ins and custom roles. Identity audit records are written in the background. Public registration and user creation are disabled. Account status is active or inactive, and demo sign-in has no verification or MFA step. The original release plan tracks Phases 1–6 and 8. Phase 7 can ship later, once enough operating history exists.
 
 ## Milestones
 
@@ -59,7 +59,7 @@ The production asset build and local quality gate passed with 45 tests and 233 a
     - **Evidence.** Tests cover bootstrap, session MFA proof, recovery code use, password confirmation, and the last Super Admin invariant. Two PostgreSQL connections verified that the second deactivation waits for the lock and then rejects removing the last eligible administrator.
 - [x] **SW-205 · Record and review sensitive changes** · P0
     - **Depends on.** SW-201. **Verify.** A test mutation commits with actor and operation details. A failed mutation leaves no successful audit record, sensitive fields are excluded, and history requires authorization. Identity tasks attach the writer to their account and role changes.
-    - **Evidence.** Tests cover transactional audit history, redaction, authorized filtering, and actor and subject attribution. The audit history page passed desktop and mobile browser checks.
+    - **Evidence.** Tests cover transactional audit history, redaction, authorized filtering, and actor and subject attribution. The Phase 2 audit history page passed desktop and mobile browser checks before it was removed from the showcase.
 
 ### Phase 3 Catalog and warehouse
 

@@ -10,7 +10,6 @@ import type {
 import { index, store, update } from '@/routes/admin/roles';
 
 const permissionLabels: Record<string, string> = {
-    'audit.view': 'View audit history',
     'roles.assign': 'Assign roles to users',
     'roles.create': 'Create roles',
     'roles.delete': 'Delete roles',

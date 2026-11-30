@@ -1,6 +1,6 @@
 # Audit
 
-Audit owns append-only activity history and a small writer shared by modules. A dedicated module gives review access, payload shape, retention, and database grants a clear owner. Inventory’s ledger remains the source of stock history. Operational logs handle errors, security signals, and diagnostics.
+Audit owns append-only activity history and a small writer shared by modules. The showcase records audit events in the background. The history screen and its read capability are deferred. A dedicated module gives review access, payload shape, retention, and database grants a clear owner. Inventory’s ledger remains the source of stock history. Operational logs handle errors, security signals, and diagnostics.
 
 | Area                | Contract                                                                                                                                            |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,4 +19,4 @@ Audit owns append-only activity history and a small writer shared by modules. A 
 
 ## Acceptance tests
 
-Assert a successful business change writes the expected actor, subject, and correlation, and that the record is absent after rollback. Test denied history access, approved filters, and payload redaction.
+Assert a successful business change writes the expected actor, subject, and correlation, and that the record is absent after rollback. Test payload redaction. When the history screen returns, test denied history access and approved filters.

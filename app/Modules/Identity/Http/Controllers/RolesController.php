@@ -72,12 +72,6 @@ class RolesController
         $actor = $request->user();
         $manageable = $this->canManageRole($actor, $role, $changes);
 
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
-            ...TableQuery::rules(['name', 'email', 'status']),
-        ]);
-        $table = new TableQuery($filters, 'name');
-
         return Inertia::render('admin/role', [
             'role' => [
                 ...$role->only('id', 'name', 'description', 'is_system'),
@@ -86,12 +80,6 @@ class RolesController
                     ->pluck('id')->values(),
             ],
             'permissions' => $this->permissionOptions($actor),
-            'members' => $role->users()
-                ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereAny(['users.name', 'users.email'], 'ilike', '%'.$search.'%'))
-                ->orderBy('users.'.$table->sort, $table->direction)->orderBy('users.id')
-                ->paginate($this->perPage($request), ['users.id', 'users.name', 'users.email', 'users.status'])->onEachSide(1)->withQueryString(),
-            'filters' => $filters,
-            'sorting' => $table->sorting(),
             'canUpdate' => $manageable && $actor->can(Capability::UpdateRoles->value),
             'canDelete' => $manageable && ! $role->is_system && ! $role->users()->exists() && $actor->can(Capability::DeleteRoles->value),
         ]);

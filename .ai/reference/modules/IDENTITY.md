@@ -13,7 +13,7 @@ Identity owns account status, roles, and effective permissions. Fortify continue
 ## Workflows and edge cases
 
 - Visitors sign in with seeded demo accounts. Public signup and administrative user creation are disabled. Administrators can assign roles to existing accounts.
-- List and filter users by full name, username, email, status, or role. Administrators can edit usernames, and multiple accounts can share a username. Accounts without a saved username display the part of the email address before `@`. Provide effective permissions on the account detail and member lists on role detail. Keep passwords and credential material out of props and audit payloads.
+- List and filter users by full name, username, email, status, or role. Administrators can edit usernames, and multiple accounts can share a username. Accounts without a saved username display the part of the email address before `@`. Use the Access & Permission area to switch between Users and Roles. Show effective permissions on account detail and member counts in the Roles list. Keep passwords and credential material out of props and audit payloads.
 - Use protected administration rules for sensitive changes, including ones reachable through settings. Deactivation invalidates sessions and remember tokens. A protected update must preserve an eligible Super Admin.
 - Recheck current authority for every delegated mutation. Preserve ordinary role edits across deploys and keep audit of successful changes. Record denied or suspicious activity through security logs.
 

@@ -44,7 +44,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     const mainNavItems = useApplicationNavigation();
     const { auth } = page.props;
     const getInitials = useInitials();
-    const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
+    const { isCurrentUrl } = useCurrentUrl();
 
     return (
         <>
@@ -122,10 +122,9 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                             href={item.href}
                                             className={cn(
                                                 navigationMenuTriggerStyle(),
-                                                whenCurrentUrl(
-                                                    item.href,
+                                                (item.isActive ??
+                                                    isCurrentUrl(item.href)) &&
                                                     activeItemStyles,
-                                                ),
                                                 'h-9 cursor-pointer px-3',
                                             )}
                                         >
@@ -134,7 +133,8 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                             )}
                                             {item.title}
                                         </Link>
-                                        {isCurrentUrl(item.href) && (
+                                        {(item.isActive ??
+                                            isCurrentUrl(item.href)) && (
                                             <div className="absolute bottom-0 left-0 h-0.5 w-full translate-y-px bg-black dark:bg-white"></div>
                                         )}
                                     </NavigationMenuItem>

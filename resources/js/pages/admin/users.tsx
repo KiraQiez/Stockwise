@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
 import {
     Errors,
@@ -16,6 +16,7 @@ import type {
     Sorting,
 } from '@/features/identity/admin-controls';
 import { Button } from '@/components/ui/button';
+import AccessHeader from '@/features/identity/access-header';
 import {
     Dialog,
     DialogClose,
@@ -51,13 +52,11 @@ type Props = {
 export default function Users({ users, roles, filters, sorting }: Props) {
     return (
         <div className="space-y-6 p-4 sm:p-6">
-            <Head title="Users" />
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <h1 className="text-2xl font-semibold">Users</h1>
+            <AccessHeader section="Users">
                 <Button asChild>
                     <Link href={create()}>Create user</Link>
                 </Button>
-            </div>
+            </AccessHeader>
             <TableFilters
                 action={index.url()}
                 sorting={sorting}
