@@ -63,6 +63,8 @@ The production asset build and local quality gate passed with 45 tests and 233 a
 
 ### Phase 3 Catalog and warehouse
 
+Follow-up work added optional warehouse manager assignment, full-width create forms, live warehouse and product previews, and private product images. The latest verification passed 77 tests and 664 assertions. Browser checks covered desktop and mobile previews and image upload and replacement against a local S3-compatible service. Local installations use private filesystem storage by default. [Product image storage](DEVELOPMENT.md#product-image-storage)
+
 - [x] **SW-301 · Maintain products, categories, and units** · P1
     - **Depends on.** Phase 2. **FR-002.** **Verify.** Authorized staff can create, search, and edit catalog records. Duplicate SKUs are rejected and a used product’s base unit is preserved.
     - **Evidence.** PostgreSQL feature tests cover canonical SKU uniqueness, decimal precision, reference maintenance, and the product history guard. The desktop browser flow created references and a product, edited it, searched for it, and archived it.
