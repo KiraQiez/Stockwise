@@ -1,6 +1,19 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
+import { Package, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+    Errors,
     Field,
     FilterSelect,
     Pages,
@@ -9,7 +22,7 @@ import {
 } from '@/features/identity/admin-controls';
 import type { Page, Sorting } from '@/features/identity/admin-controls';
 import { RecordStatus } from '@/features/master-data/record-controls';
-import { create, image, index, show } from '@/routes/catalog/products';
+import { archive, create, image, index, show } from '@/routes/catalog/products';
 import { index as references } from '@/routes/catalog/references';
 
 type Product = {
@@ -34,13 +47,19 @@ export default function Products({
     filters,
     sorting,
     canCreate,
+    canUpdate,
+    canArchive,
 }: {
     products: Page<Product>;
     categories: { id: number; name: string }[];
     filters: { search?: string; category?: number; status?: string };
     sorting: Sorting;
     canCreate: boolean;
+    canUpdate: boolean;
+    canArchive: boolean;
 }) {
+    const showActions = canUpdate || canArchive;
+
     return (
         <div className="space-y-6 p-4 sm:p-6">
             <Head title="Catalog" />
@@ -115,6 +134,11 @@ export default function Products({
                                     <th scope="col" className="p-3">
                                         Base unit
                                     </th>
+                                    {showActions && (
+                                        <th scope="col" className="p-3">
+                                            Actions
+                                        </th>
+                                    )}
                                 </tr>
                             </thead>
                             <tbody className="divide-y">
@@ -129,17 +153,11 @@ export default function Products({
                                             </Link>
                                         </td>
                                         <td className="p-3">
-                                            <div className="flex items-center gap-2">
-                                                {product.imageVersion && (
-                                                    <img
-                                                        src={image.url(
-                                                            product.id,
-                                                        )}
-                                                        alt=""
-                                                        loading="lazy"
-                                                        className="size-9 shrink-0 rounded-md border bg-muted/25 object-contain"
-                                                    />
-                                                )}
+                                            <div className="flex items-center gap-3">
+                                                <ProductThumbnail
+                                                    key={product.imageVersion}
+                                                    product={product}
+                                                />
                                                 {product.name}
                                             </div>
                                         </td>
@@ -156,6 +174,42 @@ export default function Products({
                                         <td className="p-3">
                                             {product.unit.code}
                                         </td>
+                                        {showActions && (
+                                            <td className="p-3">
+                                                {product.archived_at ? (
+                                                    <span className="text-muted-foreground">
+                                                        —
+                                                    </span>
+                                                ) : (
+                                                    <div className="flex items-center gap-2">
+                                                        {canUpdate && (
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                asChild
+                                                            >
+                                                                <Link
+                                                                    href={show(
+                                                                        product.id,
+                                                                    )}
+                                                                    aria-label={`Edit ${product.name}`}
+                                                                >
+                                                                    <Pencil aria-hidden="true" />
+                                                                    Edit
+                                                                </Link>
+                                                            </Button>
+                                                        )}
+                                                        {canArchive && (
+                                                            <DeleteProduct
+                                                                product={
+                                                                    product
+                                                                }
+                                                            />
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>
@@ -165,5 +219,91 @@ export default function Products({
                 <Pages page={products} />
             </div>
         </div>
+    );
+}
+
+function ProductThumbnail({ product }: { product: Product }) {
+    const [failed, setFailed] = useState(false);
+    return (
+        <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted/50">
+            {product.imageVersion && !failed ? (
+                <img
+                    src={image.url(product.id, {
+                        query: { v: product.imageVersion },
+                    })}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-contain"
+                    onError={() => setFailed(true)}
+                />
+            ) : (
+                <Package
+                    role="img"
+                    aria-label="No product image"
+                    className="size-4 text-muted-foreground"
+                />
+            )}
+        </span>
+    );
+}
+
+function DeleteProduct({ product }: { product: Product }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="hover:text-destructive"
+                    aria-label={`Delete ${product.name}`}
+                >
+                    <Trash2 aria-hidden="true" />
+                    Delete
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Delete {product.name}?</DialogTitle>
+                    <DialogDescription>
+                        StockWise will archive this product and keep its
+                        inventory history.
+                    </DialogDescription>
+                </DialogHeader>
+                <Form
+                    action={archive(product.id)}
+                    errorBag={`archive-product-${product.id}`}
+                    options={{ preserveScroll: true }}
+                    onSuccess={() => setOpen(false)}
+                    className="space-y-4"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <Errors errors={errors} />
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
+                                        Cancel
+                                    </Button>
+                                </DialogClose>
+                                <Button
+                                    type="submit"
+                                    variant="destructive"
+                                    disabled={processing}
+                                >
+                                    Delete product
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
     );
 }

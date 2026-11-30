@@ -46,6 +46,8 @@ class ProductsController
             'filters' => $filters,
             'sorting' => $table->sorting(),
             'canCreate' => $request->user()->can(Capability::CreateProducts->value),
+            'canUpdate' => $request->user()->can(Capability::UpdateProducts->value),
+            'canArchive' => $request->user()->can(Capability::ArchiveProducts->value),
         ]);
     }
 

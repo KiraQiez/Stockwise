@@ -32,9 +32,12 @@ test('catalog users can search products and authorized staff can maintain refere
     $this->patch(route('catalog.categories.update', $category), ['name' => 'Cartons'])->assertSessionHasNoErrors();
     $this->patch(route('catalog.units.update', $unit), ['code' => 'EA', 'name' => 'Each item', 'precision' => 1])->assertSessionHasErrors('precision');
 
+    $this->get(route('catalog.products.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('canUpdate', true)->where('canArchive', true)->where('products.data.0.imageVersion', null));
     $this->actingAs($reader)->get(route('catalog.products.index', ['search' => 'box-1', 'category' => $category->id, 'status' => 'active']))
         ->assertInertia(fn (Assert $page) => $page->component('catalog/products')->has('products.data', 1)
-            ->where('products.data.0.name', 'Large shipping box')->where('canCreate', false));
+            ->where('products.data.0.name', 'Large shipping box')->where('canCreate', false)
+            ->where('canUpdate', false)->where('canArchive', false));
     $this->post(route('catalog.products.store'), $input)->assertForbidden();
     $this->patch(route('catalog.products.update', $product), $input)->assertForbidden();
     $this->patch(route('catalog.products.archive', $product))->assertForbidden();
@@ -90,6 +93,9 @@ test('catalog products can store and replace a private image on the configured d
     Storage::disk('s3')->assertExists($originalPath);
     $this->get(route('catalog.products.show', $product))->assertInertia(fn (Assert $page) => $page
         ->where('product.imageVersion', $product->imageVersion())->missing('product.image_path')->missing('product.image_disk'));
+    $this->get(route('catalog.products.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('products.data.0.imageVersion', $product->imageVersion())
+        ->missing('products.data.0.image_path')->missing('products.data.0.image_disk'));
     $this->get(route('catalog.products.image', $product))->assertOk()->assertHeader('Content-Type', 'image/png');
 
     $this->post(route('catalog.products.update', $product), [
