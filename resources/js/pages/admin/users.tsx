@@ -53,7 +53,6 @@ export default function Users({ users, roles, filters, sorting }: Props) {
             </div>
             <TableFilters
                 action={index.url()}
-                perPage={users.per_page}
                 sorting={sorting}
                 sortOptions={columns}
             >

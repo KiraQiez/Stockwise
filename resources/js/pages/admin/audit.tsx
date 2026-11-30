@@ -52,7 +52,6 @@ export default function Audit({
             <h1 className="text-2xl font-semibold">Audit history</h1>
             <TableFilters
                 action={index.url()}
-                perPage={records.per_page}
                 sorting={sorting}
                 sortOptions={columns}
             >

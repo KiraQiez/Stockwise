@@ -73,7 +73,6 @@ export default function Role({
                 <h2 className="font-semibold">Assigned users</h2>
                 <TableFilters
                     action={show.url(role.id)}
-                    perPage={members.per_page}
                     sorting={sorting}
                     sortOptions={columns}
                 >

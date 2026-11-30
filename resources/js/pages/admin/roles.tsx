@@ -49,7 +49,6 @@ export default function Roles({
             )}
             <TableFilters
                 action={index.url()}
-                perPage={roles.per_page}
                 sorting={sorting}
                 sortOptions={columns}
             >

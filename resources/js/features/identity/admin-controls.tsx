@@ -73,6 +73,7 @@ export function FilterSelect({
     options,
     allLabel,
     compact = false,
+    hideLabel = false,
     ...props
 }: Pick<
     ComponentProps<typeof Select>,
@@ -82,6 +83,7 @@ export function FilterSelect({
     options: SelectOption[];
     allLabel?: string;
     compact?: boolean;
+    hideLabel?: boolean;
 }) {
     const id = useId();
 
@@ -95,6 +97,7 @@ export function FilterSelect({
                 htmlFor={id}
                 className={cn(
                     compact && 'whitespace-nowrap text-muted-foreground',
+                    hideLabel && 'sr-only',
                 )}
             >
                 {label}
@@ -150,13 +153,11 @@ function tableUrl(url: string, query: Record<string, string>) {
 
 export function TableFilters({
     action,
-    perPage,
     sorting,
     sortOptions,
     children,
 }: {
     action: string;
-    perPage: number;
     sorting: Sorting;
     sortOptions: SelectOption[];
     children: ReactNode;
@@ -165,15 +166,34 @@ export function TableFilters({
     const [revision, setRevision] = useState(0);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
-    const clearUrl =
-        perPage === 10
-            ? action
-            : tableUrl(action, { per_page: String(perPage) });
+    const currentQuery = new URLSearchParams(url.split('?')[1]);
+    const retainedQuery: Record<string, string> = {};
+
+    for (const key of ['sort', 'direction', 'per_page']) {
+        const value = currentQuery.get(key);
+
+        if (value !== null) {
+            retainedQuery[key] = value;
+            currentQuery.delete(key);
+        }
+    }
+
+    const hasPage = currentQuery.has('page');
+    currentQuery.delete('page');
+    const filterKey = currentQuery.toString();
+
+    function changeSorting(next: Partial<Sorting>) {
+        router.get(
+            tableUrl(url, { ...sorting, ...next }),
+            {},
+            { preserveScroll: true, preserveState: true },
+        );
+    }
 
     function applyFilters(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        const query: Record<string, string> = {};
+        const query = { ...retainedQuery };
 
         for (const [key, value] of new FormData(event.currentTarget)) {
             if (
@@ -197,65 +217,81 @@ export function TableFilters({
 
     function clearFilters() {
         setErrors({});
-        if (url === clearUrl) {
+        if (!filterKey && !hasPage) {
             setRevision((value) => value + 1);
             return;
         }
 
-        router.get(clearUrl, {}, { preserveScroll: true });
+        router.get(action, retainedQuery, { preserveScroll: true });
     }
 
     return (
-        <form
-            key={`${url}:${revision}`}
-            action={action}
-            method="get"
-            onSubmit={applyFilters}
-            className="space-y-4 rounded-lg border bg-muted/25 p-4"
-        >
-            <div className="flex items-center gap-2 text-sm font-semibold">
-                <SlidersHorizontal
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                Filters
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                {children}
+        <div className="space-y-3">
+            <form
+                key={`${filterKey}:${revision}`}
+                action={action}
+                method="get"
+                onSubmit={applyFilters}
+                className="space-y-4 rounded-lg border bg-muted/25 p-4"
+            >
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                    <SlidersHorizontal
+                        className="size-4 text-muted-foreground"
+                        aria-hidden="true"
+                    />
+                    Filters
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                    {children}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={processing}>
+                        Apply
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={clearFilters}
+                        disabled={processing}
+                    >
+                        Clear
+                    </Button>
+                </div>
+                <Errors errors={errors} />
+            </form>
+            <div
+                role="group"
+                aria-label="Sort by"
+                className="flex flex-wrap items-center gap-2"
+            >
+                <span className="text-sm font-medium text-muted-foreground">
+                    Sort by:
+                </span>
                 <FilterSelect
-                    name="sort"
-                    label="Sort by"
+                    label="Sort column"
+                    compact
+                    hideLabel
                     options={sortOptions}
-                    defaultValue={sorting.sort}
+                    value={sorting.sort}
+                    onValueChange={(sort) => changeSorting({ sort })}
                 />
                 <FilterSelect
-                    name="direction"
                     label="Sort direction"
-                    defaultValue={sorting.direction}
+                    compact
+                    hideLabel
+                    value={sorting.direction}
                     options={[
                         { value: 'asc', label: 'Ascending' },
                         { value: 'desc', label: 'Descending' },
                     ]}
+                    onValueChange={(direction) =>
+                        changeSorting({
+                            direction: direction === 'desc' ? 'desc' : 'asc',
+                        })
+                    }
                 />
             </div>
-            {perPage !== 10 && (
-                <input name="per_page" type="hidden" value={perPage} />
-            )}
-            <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={processing}>
-                    Apply filters
-                </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={clearFilters}
-                    disabled={processing}
-                >
-                    Clear filters
-                </Button>
-            </div>
-            <Errors errors={errors} />
-        </form>
+        </div>
     );
 }
 
@@ -291,6 +327,7 @@ export function SortHeader({
                 <Link
                     href={tableUrl(url, { sort: column.value, direction })}
                     preserveScroll
+                    preserveState
                 >
                     {column.label}
                     <Icon
