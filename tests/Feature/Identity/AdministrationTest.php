@@ -321,3 +321,24 @@ test('account details show a unique user UUID', function () {
     $this->actingAs($actor)->get(route('admin.users.show', $user))
         ->assertInertia(fn (Assert $page) => $page->where('account.uuid', $user->uuid));
 });
+
+test('administrators can save duplicate usernames and find the accounts by username', function () {
+    $actor = demoIdentityUser('Administrator');
+    $users = User::factory()->count(2)->create();
+
+    $this->actingAs($actor)->withSession(identityProof());
+    foreach ($users as $user) {
+        $this->patch(route('admin.users.update', $user), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'username' => 'shared-warehouse',
+        ])->assertSessionHasNoErrors();
+
+        expect($user->refresh()->username)->toBe('shared-warehouse');
+    }
+
+    $this->get(route('admin.users.index', ['search' => 'shared-warehouse', 'sort' => 'username']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('users.data', 2)
+            ->where('users.data.0.username', 'shared-warehouse'));
+});

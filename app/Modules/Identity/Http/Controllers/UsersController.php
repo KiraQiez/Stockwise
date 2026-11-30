@@ -43,9 +43,9 @@ class UsersController
 
         return Inertia::render('admin/users', [
             'users' => User::query()->select('id', 'name', 'email', 'status', 'email_verified_at')
-                ->selectRaw("split_part(email, '@', 1) as username")
+                ->selectRaw("coalesce(username, split_part(email, '@', 1)) as username")
                 ->with('roles:id,name', 'roles.permissions')
-                ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereAny(['name', 'email'], 'ilike', '%'.$search.'%'))
+                ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereAny(['name', 'email', 'username'], 'ilike', '%'.$search.'%'))
                 ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
                 ->when($filters['role'] ?? null, fn ($query, $role) => $query->whereHas('roles', fn ($query) => $query->whereKey($role)))
                 ->orderBy($table->sort, $table->direction)->orderBy('id')
@@ -98,6 +98,7 @@ class UsersController
         return Inertia::render('admin/user', [
             'account' => [
                 ...$user->only('id', 'uuid', 'name', 'email', 'status', 'email_verified_at'),
+                'username' => $user->username ?? Str::before($user->email, '@'),
                 'demo_email' => array_key_exists($user->email, config('showcase.accounts')),
                 'roles' => $user->roles->map->only('id', 'name')->values(),
                 'permissions' => $user->getPermissionsViaRoles()->pluck('name')
@@ -119,6 +120,7 @@ class UsersController
         $request->merge(['email' => Str::lower($request->string('email')->trim()->toString())]);
         $input = $request->validate([
             ...$this->profileRules($user->id),
+            'username' => ['sometimes', 'required', 'string', 'max:255'],
             'role_id' => ['sometimes', 'required', 'integer', 'min:1'],
         ]);
         $actor = $request->user();
@@ -127,11 +129,11 @@ class UsersController
             Gate::authorize(Capability::AssignRoles->value);
 
             $changes->run(function () use ($actor, $user, $users, $input): void {
-                $users->updateProfile($actor, $user, $input['name'], $input['email']);
+                $users->updateProfile($actor, $user, $input['name'], $input['email'], $input['username'] ?? null);
                 $users->assignRoles($actor, $user, [(int) $input['role_id']]);
             });
         } else {
-            $users->updateProfile($actor, $user, $input['name'], $input['email']);
+            $users->updateProfile($actor, $user, $input['name'], $input['email'], $input['username'] ?? null);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'User updated.']);

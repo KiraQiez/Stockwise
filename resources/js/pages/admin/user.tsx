@@ -11,6 +11,7 @@ import { update as updateRoles } from '@/routes/admin/users/roles';
 type Props = {
     account: Account & {
         uuid: string;
+        username: string;
         permissions: string[];
         demo_email: boolean;
     };
@@ -28,6 +29,7 @@ export default function User({ account, can, roles }: Props) {
         account.roles.length === 1 ? String(account.roles[0].id) : '';
     const form = useForm({
         name: account.name,
+        username: account.username,
         email: account.email,
         role_id: currentRole,
     });
@@ -40,9 +42,12 @@ export default function User({ account, can, roles }: Props) {
         event.preventDefault();
 
         if (can.update) {
-            form.transform(({ name, email, role_id }) =>
-                roleChanged ? { name, email, role_id } : { name, email },
-            );
+            form.transform(({ name, email, username, role_id }) => ({
+                name,
+                email,
+                ...(username !== account.username ? { username } : {}),
+                ...(roleChanged ? { role_id } : {}),
+            }));
             form.submit(update(account.id));
         } else if (roleChanged) {
             form.transform(({ role_id }) => ({ role_ids: [Number(role_id)] }));
@@ -103,8 +108,14 @@ export default function User({ account, can, roles }: Props) {
                             />
                             <Field
                                 label="Username"
-                                value={account.email.split('@')[0]}
-                                readOnly
+                                name="username"
+                                value={form.data.username}
+                                onChange={(event) =>
+                                    form.setData('username', event.target.value)
+                                }
+                                readOnly={!can.update}
+                                maxLength={255}
+                                required
                             />
                             <div className="sm:col-span-2">
                                 <Field

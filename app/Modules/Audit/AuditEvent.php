@@ -33,7 +33,7 @@ enum AuditEvent: string
     public function detailKeys(): array
     {
         return match ($this) {
-            self::UserUpdated => ['name_changed', 'email_changed'],
+            self::UserUpdated => ['name_changed', 'email_changed', 'username_changed'],
             self::UserApproved, self::UserRolesChanged => ['previous_role_ids', 'role_ids'],
             self::RoleCreated, self::RoleUpdated, self::RoleDeleted => ['name_changed', 'description_changed', 'previous_permission_ids', 'permission_ids'],
             default => [],

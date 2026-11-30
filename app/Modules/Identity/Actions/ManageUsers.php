@@ -16,9 +16,9 @@ class ManageUsers
 {
     public function __construct(private IdentityChanges $changes, private RecordAudit $audit) {}
 
-    public function updateProfile(User $actor, User $user, string $name, string $email): void
+    public function updateProfile(User $actor, User $user, string $name, string $email, ?string $username = null): void
     {
-        $this->changes->run(function () use ($actor, $user, $name, $email): void {
+        $this->changes->run(function () use ($actor, $user, $name, $email, $username): void {
             if (! $actor->is($user)) {
                 $actor = $this->changes->authorize($actor, Capability::UpdateUsers);
             }
@@ -29,7 +29,9 @@ class ManageUsers
             $nameChanged = $user->name !== $name;
             $emailChanged = $user->email !== $email;
 
-            if (! $nameChanged && ! $emailChanged) {
+            $usernameChanged = $username !== null && $user->username !== $username;
+
+            if (! $nameChanged && ! $emailChanged && ! $usernameChanged) {
                 return;
             }
 
@@ -45,10 +47,15 @@ class ManageUsers
                 $this->changes->revokeSessions($user, $actor->is($user) ? request()->session()->getId() : null);
             }
 
+            if ($usernameChanged) {
+                $user->username = $username;
+            }
+
             $user->update(['name' => $name, 'email' => $email]);
             $this->audit->handle(AuditEvent::UserUpdated, $user->id, $actor->id, [
                 'name_changed' => $nameChanged,
                 'email_changed' => $emailChanged,
+                'username_changed' => $usernameChanged,
             ]);
 
         });
