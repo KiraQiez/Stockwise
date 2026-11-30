@@ -5,7 +5,7 @@ namespace App\Providers;
 use App\Contracts\MasterDataUsage;
 use App\Models\User;
 use App\Modules\Identity\Capability;
-use App\Support\NoOperationalUsage;
+use App\Modules\Inventory\Queries\InventoryUsage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(MasterDataUsage::class, NoOperationalUsage::class);
+        $this->app->bind(MasterDataUsage::class, InventoryUsage::class);
     }
 
     /**
