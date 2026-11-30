@@ -11,6 +11,7 @@ Route::middleware(['auth', 'account.active'])->prefix('admin')->name('admin.')->
     Route::post('users', [UsersController::class, 'store'])->name('users.store');
     Route::get('users/{user}', [UsersController::class, 'show'])->name('users.show');
     Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
+    Route::get('roles/create', [RolesController::class, 'create'])->name('roles.create');
     Route::get('roles/{role}', [RolesController::class, 'show'])->name('roles.show');
     Route::get('audit', AuditController::class)->name('audit.index');
 

@@ -1,4 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
+import { Pencil } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
     Field,
     Pages,
@@ -8,11 +10,10 @@ import {
 import type {
     ManagedRole,
     Page,
-    PermissionOption,
     Sorting,
 } from '@/features/identity/admin-controls';
-import RoleForm from '@/features/identity/role-form';
-import { index, show } from '@/routes/admin/roles';
+import DeleteRole from '@/features/identity/delete-role';
+import { create, index, show } from '@/routes/admin/roles';
 
 const columns = [
     { value: 'name', label: 'Role' },
@@ -20,33 +21,34 @@ const columns = [
     { value: 'users_count', label: 'Members' },
 ];
 
+type ListedRole = ManagedRole & {
+    users_count: number;
+    can_update: boolean;
+    can_delete: boolean;
+};
+
 export default function Roles({
     roles,
     filters,
     sorting,
     canCreate,
-    permissions,
 }: {
-    roles: Page<ManagedRole & { users_count: number }>;
+    roles: Page<ListedRole>;
     filters: { search?: string };
     sorting: Sorting;
-    permissions: PermissionOption[];
     canCreate: boolean;
 }) {
     return (
         <div className="space-y-6 p-4 sm:p-6">
             <Head title="Roles" />
-            <h1 className="text-2xl font-semibold">Roles</h1>
-            {canCreate && (
-                <details className="rounded-lg border p-4">
-                    <summary className="cursor-pointer font-medium">
-                        Create a custom role
-                    </summary>
-                    <div className="mt-4">
-                        <RoleForm permissions={permissions} />
-                    </div>
-                </details>
-            )}
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <h1 className="text-2xl font-semibold">Roles</h1>
+                {canCreate && (
+                    <Button asChild>
+                        <Link href={create()}>Create role</Link>
+                    </Button>
+                )}
+            </div>
             <TableFilters
                 action={index.url()}
                 sorting={sorting}
@@ -77,6 +79,9 @@ export default function Roles({
                                             sorting={sorting}
                                         />
                                     ))}
+                                    <th scope="col" className="p-3">
+                                        Actions
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -98,6 +103,34 @@ export default function Roles({
                                         </td>
                                         <td className="p-3">
                                             {role.users_count}
+                                        </td>
+                                        <td className="p-3">
+                                            <div className="flex gap-2">
+                                                {role.can_update && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="bg-transparent text-muted-foreground shadow-none hover:text-foreground"
+                                                        asChild
+                                                    >
+                                                        <Link
+                                                            href={
+                                                                show.url(
+                                                                    role.id,
+                                                                ) +
+                                                                '#role-details'
+                                                            }
+                                                            aria-label={`Edit ${role.name}`}
+                                                        >
+                                                            <Pencil aria-hidden="true" />
+                                                            Edit
+                                                        </Link>
+                                                    </Button>
+                                                )}
+                                                {role.can_delete && (
+                                                    <DeleteRole role={role} />
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

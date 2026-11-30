@@ -1,7 +1,7 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
-    Errors,
     Field,
     Pages,
     SortHeader,
@@ -14,8 +14,9 @@ import type {
     PermissionOption,
     Sorting,
 } from '@/features/identity/admin-controls';
+import DeleteRole from '@/features/identity/delete-role';
 import RoleForm from '@/features/identity/role-form';
-import { destroy, index, show } from '@/routes/admin/roles';
+import { index, show } from '@/routes/admin/roles';
 
 const columns = [
     { value: 'name', label: 'Name' },
@@ -42,34 +43,27 @@ export default function Role({
     canUpdate: boolean;
     canDelete: boolean;
 }) {
+    const title = canUpdate ? `Edit ${role.name}` : role.name;
+
     return (
-        <div className="max-w-4xl space-y-6 p-4 sm:p-6">
-            <Head title={role.name} />
-            <Link
-                href={index()}
-                className="text-sm underline underline-offset-4"
-            >
-                All roles
-            </Link>
-            <header className="space-y-1">
-                <h1 className="text-2xl font-semibold">{role.name}</h1>
-                {role.description && (
-                    <p className="text-sm text-muted-foreground">
-                        {role.description}
-                    </p>
-                )}
-                {!canUpdate && (
-                    <p className="text-sm text-muted-foreground">
-                        You can view this role’s permissions.
-                    </p>
-                )}
+        <div className="space-y-6 p-4 sm:p-6">
+            <Head title={title} />
+            <header className="flex flex-wrap items-start justify-between gap-4">
+                <h1 className="text-2xl font-semibold">{title}</h1>
+                <Button variant="outline" asChild>
+                    <Link href={index()}>
+                        <ArrowLeft aria-hidden="true" />
+                        Back to roles
+                    </Link>
+                </Button>
             </header>
             <RoleForm
+                key={role.id}
                 role={role}
                 permissions={permissions}
                 editable={canUpdate}
             />
-            <section className="space-y-3 rounded-lg border p-4">
+            <section className="space-y-3 rounded-lg border bg-card p-4 sm:p-6">
                 <h2 className="font-semibold">Assigned users</h2>
                 <TableFilters
                     action={show.url(role.id)}
@@ -127,26 +121,10 @@ export default function Role({
                 </div>
             </section>
             {canDelete && (
-                <Form
-                    {...destroy.form(role.id)}
-                    onBefore={() =>
-                        window.confirm('Delete this unassigned role?')
-                    }
-                    className="space-y-2"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <Errors errors={errors} />
-                            <Button
-                                type="submit"
-                                variant="destructive"
-                                disabled={processing}
-                            >
-                                Delete role
-                            </Button>
-                        </>
-                    )}
-                </Form>
+                <section className="space-y-4 rounded-lg border bg-card p-4 sm:p-6">
+                    <h2 className="font-semibold">Role management</h2>
+                    <DeleteRole role={role} />
+                </section>
             )}
         </div>
     );

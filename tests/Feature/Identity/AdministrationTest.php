@@ -63,6 +63,27 @@ test('the retired approval route is unavailable and protected role grants remain
         ->and($user->roles)->toHaveCount(0);
 });
 
+test('an administrator can open the create role page with grantable permissions', function () {
+    $this->actingAs(demoIdentityUser('Administrator'))
+        ->get(route('admin.roles.create'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/create-role')
+            ->has('permissions')
+            ->where('permissions', function ($permissions): bool {
+                $options = $permissions->keyBy('name');
+
+                return $options[Capability::ViewRoles->value]['assignable']
+                    && ! $options[Capability::ManageProtectedRoles->value]['assignable'];
+            }));
+});
+
+test('role creation is restricted to authorized signed-in users', function () {
+    $this->get(route('admin.roles.create'))->assertRedirect(route('login'));
+
+    $this->actingAs(demoIdentityUser('Warehouse Staff'))
+        ->get(route('admin.roles.create'))->assertForbidden();
+});
+
 test('an administrator manages custom roles and revocation applies to an existing session', function () {
     $actor = demoIdentityUser('Administrator');
     $viewAudit = Permission::findByName(Capability::ViewAudit->value, 'web');
@@ -84,8 +105,14 @@ test('an administrator manages custom roles and revocation applies to an existin
     $this->get(route('admin.roles.show', $role))->assertInertia(fn (Assert $page) => $page->has('members.data', 1));
 
     $this->actingAs($actor)->withSession(identityProof())
-        ->delete(route('admin.roles.destroy', $role))->assertSessionHasErrors('role');
+        ->patch(route('admin.roles.update', $role), ['name' => 'Auditor', 'permission_ids' => []])->assertSessionHasNoErrors();
+    expect($role->fresh()->permissions)->toBeEmpty();
+    $this->delete(route('admin.roles.destroy', $role))->assertSessionHasErrors('role');
     $auditor->removeRole($role);
+    $this->get(route('admin.roles.index', ['search' => 'Auditor']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('roles.data.0.can_update', true)
+            ->where('roles.data.0.can_delete', true));
     $this->delete(route('admin.roles.destroy', $role))->assertRedirect(route('admin.roles.index'));
     $this->assertDatabaseHas('audit_records', ['action' => 'role.deleted', 'subject_id' => $role->id]);
 });
@@ -220,7 +247,14 @@ test('roles can be sorted by member count and their assigned users can be filter
     $this->actingAs($actor)->get(route('admin.roles.index', ['sort' => 'users_count', 'direction' => 'desc']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('roles.data.0.id', $role->id)
-            ->where('roles.data.0.users_count', 2));
+            ->where('roles.data.0.users_count', 2)
+            ->where('roles.data.0.can_update', true)
+            ->where('roles.data.0.can_delete', false));
+
+    $this->get(route('admin.roles.index', ['search' => 'Super Admin']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('roles.data.0.can_update', false)
+            ->where('roles.data.0.can_delete', false));
 
     $this->get(route('admin.roles.show', ['role' => $role, 'search' => 'jordan', 'sort' => 'email']))
         ->assertInertia(fn (Assert $page) => $page

@@ -1,12 +1,28 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Errors, Field } from '@/features/identity/admin-controls';
+import { Field } from '@/features/identity/admin-controls';
 import type {
     ManagedRole,
     PermissionOption,
 } from '@/features/identity/admin-controls';
-import { store, update } from '@/routes/admin/roles';
+import { index, store, update } from '@/routes/admin/roles';
+
+const permissionLabels: Record<string, string> = {
+    'audit.view': 'View audit history',
+    'roles.assign': 'Assign roles to users',
+    'roles.create': 'Create roles',
+    'roles.delete': 'Delete roles',
+    'roles.manage_permissions': 'Change role permissions',
+    'roles.manage_protected': 'Manage protected roles',
+    'roles.update': 'Edit roles',
+    'roles.view': 'View roles',
+    'users.deactivate': 'Change account status',
+    'users.reset_password': 'Send password reset links',
+    'users.update': 'Edit users',
+    'users.view': 'View users',
+};
 
 export default function RoleForm({
     role,
@@ -27,9 +43,18 @@ export default function RoleForm({
         (permission) => permission.name.split('.')[0],
     );
     const canAssign = permissions.some((permission) => permission.assignable);
+    const permissionError = Object.entries(form.errors).find(
+        ([key]) =>
+            key === 'permission_ids' || key.startsWith('permission_ids.'),
+    )?.[1];
 
-    function submit(event: FormEvent) {
+    function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+
+        if (!editable || form.processing) {
+            return;
+        }
+
         form.transform(({ permission_ids, ...data }) =>
             canAssign ? { ...data, permission_ids } : data,
         );
@@ -37,101 +62,221 @@ export default function RoleForm({
     }
 
     function choose(ids: number[], checked: boolean) {
-        form.setData(
-            'permission_ids',
-            checked
-                ? [...new Set([...form.data.permission_ids, ...ids])]
-                : form.data.permission_ids.filter((id) => !ids.includes(id)),
-        );
+        form.setData(({ permission_ids, ...data }) => ({
+            ...data,
+            permission_ids: checked
+                ? [...new Set([...permission_ids, ...ids])]
+                : permission_ids.filter((id) => !ids.includes(id)),
+        }));
     }
 
     return (
-        <form onSubmit={submit} className="space-y-4">
+        <form
+            onSubmit={submit}
+            className="overflow-hidden rounded-lg border bg-card"
+        >
+            <div className="grid divide-y lg:grid-cols-[2fr_3fr] lg:divide-x lg:divide-y-0">
+                <section
+                    id="role-details"
+                    className="min-w-0 space-y-5 p-4 sm:p-6"
+                >
+                    <h2 className="font-semibold">Role details</h2>
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <Field
+                                label="Role name"
+                                name="name"
+                                value={form.data.name}
+                                readOnly={!editable || role?.is_system}
+                                disabled={form.processing}
+                                required
+                                maxLength={255}
+                                aria-invalid={Boolean(form.errors.name)}
+                                aria-describedby={
+                                    form.errors.name
+                                        ? 'role-name-error'
+                                        : undefined
+                                }
+                                onChange={(event) =>
+                                    form.setData('name', event.target.value)
+                                }
+                            />
+                            <InputError
+                                id="role-name-error"
+                                message={form.errors.name}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Field
+                                label="Description"
+                                name="description"
+                                value={form.data.description}
+                                placeholder={editable ? 'Optional' : undefined}
+                                readOnly={!editable}
+                                disabled={form.processing}
+                                maxLength={500}
+                                aria-invalid={Boolean(form.errors.description)}
+                                aria-describedby={
+                                    form.errors.description
+                                        ? 'role-description-error'
+                                        : undefined
+                                }
+                                onChange={(event) =>
+                                    form.setData(
+                                        'description',
+                                        event.target.value,
+                                    )
+                                }
+                            />
+                            <InputError
+                                id="role-description-error"
+                                message={form.errors.description}
+                            />
+                        </div>
+                    </div>
+                </section>
+                <section className="min-w-0 space-y-4 bg-muted/25 p-4 sm:p-6">
+                    <div className="space-y-1">
+                        <h2 className="font-semibold">Permissions</h2>
+                        <p className="text-sm text-muted-foreground">
+                            {editable && canAssign
+                                ? 'Turn on the permissions this role should grant. Changes apply when you save.'
+                                : 'Permissions are read-only for this role.'}
+                        </p>
+                    </div>
+                    <InputError message={permissionError} />
+                    {groups.size === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                            No permissions available.
+                        </p>
+                    )}
+                    {Array.from(groups, ([module, options]) => {
+                        const assignableIds = options
+                            .filter((permission) => permission.assignable)
+                            .map((permission) => permission.id);
+                        const allSelected = assignableIds.every((id) =>
+                            form.data.permission_ids.includes(id),
+                        );
+
+                        return (
+                            <section
+                                key={module}
+                                className="rounded-lg border bg-card"
+                            >
+                                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-2">
+                                    <h3 className="text-sm font-medium capitalize">
+                                        {module}
+                                    </h3>
+                                    {editable && assignableIds.length > 0 && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            disabled={form.processing}
+                                            onClick={() =>
+                                                choose(
+                                                    assignableIds,
+                                                    !allSelected,
+                                                )
+                                            }
+                                        >
+                                            {allSelected
+                                                ? 'Turn all off'
+                                                : 'Turn all on'}
+                                            <span className="sr-only">
+                                                {' '}
+                                                for {module}
+                                            </span>
+                                        </Button>
+                                    )}
+                                </div>
+                                <ul className="divide-y">
+                                    {options.map((permission) => (
+                                        <li key={permission.id}>
+                                            <PermissionSwitch
+                                                label={
+                                                    permissionLabels[
+                                                        permission.name
+                                                    ] ?? permission.name
+                                                }
+                                                checked={form.data.permission_ids.includes(
+                                                    permission.id,
+                                                )}
+                                                locked={
+                                                    !editable ||
+                                                    !permission.assignable
+                                                }
+                                                disabled={form.processing}
+                                                onChange={(checked) =>
+                                                    choose(
+                                                        [permission.id],
+                                                        checked,
+                                                    )
+                                                }
+                                            />
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        );
+                    })}
+                </section>
+            </div>
             {editable && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <Field
-                        label="Role name"
-                        value={form.data.name}
-                        readOnly={role?.is_system}
-                        required
-                        onChange={(event) =>
-                            form.setData('name', event.target.value)
-                        }
-                    />
-                    <Field
-                        label="Description"
-                        value={form.data.description}
-                        maxLength={500}
-                        onChange={(event) =>
-                            form.setData('description', event.target.value)
-                        }
-                    />
+                <div className="flex flex-wrap justify-end gap-2 border-t px-4 py-3 sm:px-6">
+                    <Button variant="outline" asChild>
+                        <Link href={index()}>Cancel</Link>
+                    </Button>
+                    <Button type="submit" disabled={form.processing}>
+                        {role ? 'Save role' : 'Create role'}
+                    </Button>
                 </div>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
-                {Array.from(groups, ([module, options]) => {
-                    const grantable = options
-                        .filter((permission) => permission.assignable)
-                        .map((permission) => permission.id);
-                    const allSelected = grantable.every((id) =>
-                        form.data.permission_ids.includes(id),
-                    );
-                    return (
-                        <fieldset
-                            key={module}
-                            className="space-y-2 rounded-md border p-3"
-                        >
-                            <legend className="px-1 font-medium capitalize">
-                                {module}
-                            </legend>
-                            {editable && grantable.length > 0 && (
-                                <label className="flex items-center gap-2 text-sm">
-                                    <input
-                                        type="checkbox"
-                                        checked={allSelected}
-                                        onChange={(event) =>
-                                            choose(
-                                                grantable,
-                                                event.target.checked,
-                                            )
-                                        }
-                                    />
-                                    Select all available
-                                </label>
-                            )}
-                            {options.map((permission) => (
-                                <label
-                                    key={permission.id}
-                                    className="flex items-center gap-2 text-sm"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        checked={form.data.permission_ids.includes(
-                                            permission.id,
-                                        )}
-                                        disabled={
-                                            !editable || !permission.assignable
-                                        }
-                                        onChange={(event) =>
-                                            choose(
-                                                [permission.id],
-                                                event.target.checked,
-                                            )
-                                        }
-                                    />
-                                    {permission.name}
-                                </label>
-                            ))}
-                        </fieldset>
-                    );
-                })}
-            </div>
-            <Errors errors={form.errors} />
-            {editable && (
-                <Button type="submit" disabled={form.processing}>
-                    {role ? 'Save role' : 'Create role'}
-                </Button>
-            )}
         </form>
+    );
+}
+
+function PermissionSwitch({
+    label,
+    checked,
+    locked,
+    disabled,
+    onChange,
+}: {
+    label: string;
+    checked: boolean;
+    locked: boolean;
+    disabled: boolean;
+    onChange: (checked: boolean) => void;
+}) {
+    return (
+        <label className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm has-disabled:cursor-default">
+            <span className="min-w-0 flex-1">
+                {label}
+                {locked && (
+                    <span className="block text-xs text-muted-foreground">
+                        Read only
+                    </span>
+                )}
+            </span>
+            <input
+                type="checkbox"
+                role="switch"
+                className="peer sr-only"
+                checked={checked}
+                disabled={locked || disabled}
+                onChange={(event) => onChange(event.target.checked)}
+            />
+            <span
+                aria-hidden="true"
+                className="relative h-6 w-11 shrink-0 rounded-full border border-muted-foreground bg-muted peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-4.5 after:rounded-full after:bg-muted-foreground after:content-[''] peer-checked:after:translate-x-5 peer-checked:after:bg-primary-foreground"
+            />
+            <span
+                aria-hidden="true"
+                className="w-6 shrink-0 text-xs font-medium text-muted-foreground peer-checked:text-foreground"
+            >
+                {checked ? 'On' : 'Off'}
+            </span>
+        </label>
     );
 }
