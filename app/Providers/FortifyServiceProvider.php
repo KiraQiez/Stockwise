@@ -80,9 +80,7 @@ class FortifyServiceProvider extends ServiceProvider
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
 
-        Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/forgot-password', [
-            'status' => $request->session()->get('status'),
-        ]));
+        Fortify::requestPasswordResetLinkView(fn () => Inertia::render('auth/forgot-password'));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
 

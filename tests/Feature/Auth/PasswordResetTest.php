@@ -1,8 +1,8 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -15,53 +15,35 @@ test('reset password link screen can be rendered', function () {
     $response->assertOk();
 });
 
-test('reset password link can be requested', function () {
+test('the public reset form shows a demo error and sends no email', function () {
     Notification::fake();
-
     $user = User::factory()->create();
 
-    $this->post(route('password.email'), ['email' => $user->email]);
+    $this->post(route('password.email'), ['email' => $user->email])
+        ->assertRedirect(route('password.request'))
+        ->assertSessionHasErrors(['reset' => 'Password reset emails are disabled in this demo. Use a demo account to sign in.']);
 
-    Notification::assertSentTo($user, ResetPassword::class);
+    $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
+    Notification::assertNothingSent();
 });
 
 test('reset password screen can be rendered', function () {
-    Notification::fake();
-
     $user = User::factory()->create();
+    $token = Password::createToken($user);
 
-    $this->post(route('password.email'), ['email' => $user->email]);
-
-    Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
-        $response = $this->get(route('password.reset', $notification->token));
-
-        $response->assertOk();
-
-        return true;
-    });
+    $this->get(route('password.reset', $token))->assertOk();
 });
 
 test('password can be reset with valid token', function () {
-    Notification::fake();
-
     $user = User::factory()->create();
 
-    $this->post(route('password.email'), ['email' => $user->email]);
-
-    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
-        $response = $this->post(route('password.update'), [
-            'token' => $notification->token,
-            'email' => $user->email,
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('login'));
-
-        return true;
-    });
+    $this->post(route('password.update'), [
+        'token' => Password::createToken($user),
+        'email' => $user->email,
+        'password' => 'newpassword123',
+        'password_confirmation' => 'newpassword123',
+    ])->assertSessionHasNoErrors()
+        ->assertRedirect(route('login'));
 });
 
 test('password cannot be reset with invalid token', function () {

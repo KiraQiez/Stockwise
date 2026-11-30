@@ -10,6 +10,10 @@ Route::post('register', fn () => throw ValidationException::withMessages([
     'email' => 'Registration is disabled. Use a demo account to explore StockWise.',
 ]))->name('register.store');
 
+Route::post('forgot-password', fn () => throw ValidationException::withMessages([
+    'reset' => 'Password reset emails are disabled in this demo. Use a demo account to sign in.',
+])->redirectTo(route('password.request')))->middleware('guest')->name('password.email');
+
 Route::middleware(['auth', 'account.active'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });
