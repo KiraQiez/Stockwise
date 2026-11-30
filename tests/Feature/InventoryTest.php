@@ -16,6 +16,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 beforeEach(function () {
@@ -169,4 +170,26 @@ test('counts detect stale revisions, corrections retain links and archive checks
 
     DB::table('stock_levels')->where('product_id', $product->id)->update(['on_hand' => '2']);
     expect(app(ReconcileInventory::class)->discrepancies()['total'])->toBe(1);
+});
+
+test('inventory screens and writes honor capabilities and expose reconciliation and movement history', function () {
+    [$actor, $product, $source, , $transit] = stockFixture();
+    $input = [
+        'kind' => 'receive', 'operation_key' => stockKey(), 'product_id' => $product->id,
+        'location_id' => $source->id, 'quantity' => '6', 'reason' => 'Opening balance',
+    ];
+
+    $this->get(route('inventory.index'))->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->create()->assignRole('Procurement Officer'))
+        ->get(route('inventory.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('canPost', false));
+    $this->post(route('inventory.store'), $input)->assertForbidden();
+
+    $this->actingAs($actor)->post(route('inventory.store'), [...$input, 'location_id' => $transit->id])->assertSessionHasErrors('location_id');
+    $this->post(route('inventory.store'), $input)->assertRedirect(route('inventory.index'));
+    $this->post(route('inventory.store'), [...$input, 'quantity' => '7'])->assertConflict();
+    $this->get(route('inventory.history', ['product' => $product->id, 'location' => $source->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('movements.data', 1)->where('movements.data.0.reason', 'Opening balance'));
+    $this->post(route('inventory.threshold'), ['product_id' => $product->id, 'minimum' => '7', 'warehouse_id' => 'all'])->assertSessionHasNoErrors();
+    $this->get(route('inventory.reconciliation'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('discrepancies.total', 0)->where('thresholds.data.0.is_low', true)->where('thresholds.data.0.available', '6.000000'));
 });

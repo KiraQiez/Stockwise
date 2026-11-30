@@ -52,6 +52,6 @@ final class ReconcileInventory
             limit 100
             SQL);
 
-        return ['rows' => $rows, 'total' => $rows[0]->discrepancy_count ?? 0];
+        return ['rows' => array_values($rows), 'total' => (int) ($rows[0]->discrepancy_count ?? 0)];
     }
 }

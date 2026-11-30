@@ -46,6 +46,7 @@ class HandleInertiaRequests extends Middleware
                 'can' => [
                     'viewUsers' => $user?->can(Capability::ViewUsers->value) ?? false,
                     'viewWarehouses' => $user?->can(Capability::ViewWarehouses->value) ?? false,
+                    'viewInventory' => $user?->can(Capability::ViewInventory->value) ?? false,
                     'viewProducts' => $user?->can(Capability::ViewProducts->value) ?? false,
                     'viewRoles' => $user?->can(Capability::ViewRoles->value) ?? false,
                 ],

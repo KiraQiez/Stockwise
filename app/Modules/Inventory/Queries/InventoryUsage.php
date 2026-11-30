@@ -9,7 +9,8 @@ final class InventoryUsage implements MasterDataUsage
 {
     public function productHasHistory(int $productId): bool
     {
-        return DB::table('stock_movements')->where('product_id', $productId)->exists();
+        return DB::table('stock_movements')->where('product_id', $productId)->exists()
+            || DB::table('stock_transfer_items')->where('product_id', $productId)->exists();
     }
 
     public function blocksProductArchive(int $productId): bool

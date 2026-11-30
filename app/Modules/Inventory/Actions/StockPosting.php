@@ -104,8 +104,8 @@ final class StockPosting
 
     public function quantity(string $input, bool $allowZero = false, bool $allowNegative = false): string
     {
-        if (! preg_match('/^(-?)([0-9]{1,14})(?:\.([0-9]{1,6}))?$/D', $input, $parts)
-            || (! $allowNegative && $parts[1] === '-')) {
+        if (! preg_match('/^([+-]?)([0-9]{1,14})(?:\.([0-9]{1,6}))?$/D', $input, $parts)
+            || (! $allowNegative && $parts[1] !== '')) {
             throw ValidationException::withMessages(['quantity' => 'Enter a valid quantity with up to six decimal places.']);
         }
 
@@ -119,7 +119,7 @@ final class StockPosting
             throw ValidationException::withMessages(['quantity' => 'Enter a nonzero quantity.']);
         }
 
-        return $parts[1].$whole.($fraction === '' ? '' : '.'.$fraction);
+        return ($parts[1] === '-' ? '-' : '').$whole.($fraction === '' ? '' : '.'.$fraction);
     }
 
     public function checkPrecision(Product $product, string $quantity): void

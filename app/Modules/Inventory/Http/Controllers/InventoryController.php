@@ -1,0 +1,217 @@
+<?php
+
+namespace App\Modules\Inventory\Http\Controllers;
+
+use App\Concerns\ResolvesPerPage;
+use App\Modules\Identity\Capability;
+use App\Modules\Inventory\Actions\ManageReservations;
+use App\Modules\Inventory\Actions\ManageStock;
+use App\Modules\Inventory\Queries\InventoryOptions;
+use App\Modules\Inventory\Queries\ReconcileInventory;
+use App\Modules\Warehouse\Models\Warehouse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class InventoryController
+{
+    use ResolvesPerPage;
+
+    public function index(Request $request): Response
+    {
+        Gate::authorize(Capability::ViewInventory->value);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'warehouse' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        return Inertia::render('inventory/index', [
+            'balances' => DB::table('stock_levels as levels')
+                ->join('products', 'products.id', '=', 'levels.product_id')
+                ->join('storage_locations as locations', 'locations.id', '=', 'levels.location_id')
+                ->join('warehouses', 'warehouses.id', '=', 'locations.warehouse_id')
+                ->when($filters['search'] ?? null, fn ($query, $term) => $query->whereAny(['products.sku', 'products.name', 'locations.code'], 'ilike', '%'.$term.'%'))
+                ->when($filters['warehouse'] ?? null, fn ($query, $id) => $query->where('warehouses.id', $id))
+                ->selectRaw('levels.*, products.sku, products.name as product_name, locations.code as location_code, warehouses.code as warehouse_code, locations.is_transit')
+                ->selectRaw('case when locations.is_transit then null else (levels.on_hand - levels.reserved)::text end as available')
+                ->selectRaw('(products.archived_at is null and locations.archived_at is null and warehouses.archived_at is null and not locations.is_transit) as countable')
+                ->orderBy('products.sku')->orderBy('warehouses.code')->orderBy('locations.code')->orderBy('levels.id')
+                ->paginate($this->perPage($request))->withQueryString(),
+            'filters' => $filters,
+            'warehouses' => Warehouse::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'canPost' => $request->user()->canAny([Capability::ReceiveStock->value, Capability::DispatchStock->value, Capability::AdjustStock->value]),
+            'canCount' => $request->user()->can(Capability::ReconcileStock->value),
+        ]);
+    }
+
+    public function posting(Request $request, InventoryOptions $options): Response
+    {
+        Gate::authorize(Capability::ViewInventory->value);
+        $data = $request->validate(['level' => ['nullable', 'integer', 'min:1']]);
+        $count = null;
+        if (isset($data['level'])) {
+            Gate::authorize(Capability::ReconcileStock->value);
+            $count = DB::table('stock_levels as levels')->join('products', 'products.id', '=', 'levels.product_id')
+                ->join('storage_locations as locations', 'locations.id', '=', 'levels.location_id')
+                ->join('warehouses', 'warehouses.id', '=', 'locations.warehouse_id')
+                ->where('levels.id', $data['level'])->where('locations.is_transit', false)
+                ->whereNull('products.archived_at')->whereNull('locations.archived_at')->whereNull('warehouses.archived_at')
+                ->firstOrFail(['levels.*', 'products.sku', 'locations.code as location_code', 'warehouses.code as warehouse_code']);
+        }
+
+        $actions = collect([
+            'receive' => Capability::ReceiveStock,
+            'dispatch' => Capability::DispatchStock,
+            'adjust' => Capability::AdjustStock,
+            'reserve' => Capability::DispatchStock,
+        ])->filter(fn (Capability $capability): bool => $request->user()->can($capability->value))->keys()->all();
+        abort_if($count === null && $actions === [], 403);
+
+        return Inertia::render('inventory/posting', [
+            ...$options->posting(), 'actions' => $actions, 'count' => $count,
+        ]);
+    }
+
+    public function store(Request $request, ManageStock $stock, ManageReservations $reservations): RedirectResponse
+    {
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(['receive', 'dispatch', 'adjust', 'reserve', 'count'])],
+            'operation_key' => ['required', 'uuid'],
+            'product_id' => ['required', 'integer', 'min:1'],
+            'location_id' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'string', 'max:22'],
+            'reason' => ['required', 'string', 'max:500'],
+            'revision' => ['required_if:kind,count', 'integer', 'min:0'],
+        ]);
+        $actor = $request->user();
+        $key = $data['operation_key'];
+        $product = (int) $data['product_id'];
+        $location = (int) $data['location_id'];
+        $quantity = $data['quantity'];
+        $reason = $data['reason'];
+
+        match ($data['kind']) {
+            'receive' => $stock->receive($actor, $key, $product, $location, $quantity, $reason),
+            'dispatch' => $stock->dispatch($actor, $key, $product, $location, $quantity, $reason),
+            'adjust' => $stock->adjust($actor, $key, $product, $location, $quantity, $reason),
+            'reserve' => $reservations->reserve($actor, $key, $product, $location, $quantity, $reason),
+            'count' => $stock->count($actor, $key, $product, $location, (int) $data['revision'], $quantity, $reason),
+            default => abort(422),
+        };
+
+        return to_route($data['kind'] === 'reserve' ? 'inventory.reservations' : 'inventory.index');
+    }
+
+    public function history(Request $request): Response
+    {
+        Gate::authorize(Capability::ViewInventory->value);
+        $filters = $request->validate([
+            'product' => ['nullable', 'integer', 'min:1'],
+            'location' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        return Inertia::render('inventory/history', [
+            'movements' => DB::table('stock_movements as movement')
+                ->join('stock_operations as operation', 'operation.id', '=', 'movement.stock_operation_id')
+                ->join('products', 'products.id', '=', 'movement.product_id')
+                ->join('storage_locations as locations', 'locations.id', '=', 'movement.location_id')
+                ->join('warehouses', 'warehouses.id', '=', 'locations.warehouse_id')
+                ->join('users', 'users.id', '=', 'operation.actor_id')
+                ->leftJoin('stock_movements as correction', 'correction.corrects_movement_id', '=', 'movement.id')
+                ->when($filters['product'] ?? null, fn ($query, $id) => $query->where('movement.product_id', $id))
+                ->when($filters['location'] ?? null, fn ($query, $id) => $query->where('movement.location_id', $id))
+                ->select('movement.*', 'correction.id as correction_id', 'operation.kind', 'operation.origin_type', 'operation.origin_id', 'operation.reason', 'operation.posted_at', 'products.sku', 'locations.code as location_code', 'warehouses.code as warehouse_code', 'users.name as actor_name')
+                ->selectRaw('(products.archived_at is null and locations.archived_at is null and warehouses.archived_at is null and not locations.is_transit) as correctable')
+                ->orderByDesc('operation.posted_at')->orderByDesc('movement.id')
+                ->paginate($this->perPage($request))->withQueryString(),
+            'filtered' => isset($filters['product']) || isset($filters['location']),
+            'canCorrect' => $request->user()->can([Capability::ReconcileStock->value, Capability::AdjustStock->value]),
+        ]);
+    }
+
+    public function correct(Request $request, int $movement, ManageStock $stock): RedirectResponse
+    {
+        $data = $request->validate(['operation_key' => ['required', 'uuid'], 'reason' => ['required', 'string', 'max:500']]);
+        $stock->correct($request->user(), $data['operation_key'], $movement, $data['reason']);
+
+        return back();
+    }
+
+    public function reservations(Request $request): Response
+    {
+        Gate::authorize(Capability::ViewInventory->value);
+
+        return Inertia::render('inventory/reservations', [
+            'reservations' => DB::table('stock_reservations as reservations')
+                ->join('products', 'products.id', '=', 'reservations.product_id')
+                ->join('storage_locations as locations', 'locations.id', '=', 'reservations.location_id')
+                ->join('warehouses', 'warehouses.id', '=', 'locations.warehouse_id')
+                ->join('stock_operations as origin', 'origin.id', '=', 'reservations.stock_operation_id')
+                ->orderByDesc('reservations.id')->paginate($this->perPage($request), [
+                    'reservations.id', 'reservations.remaining', 'products.sku', 'locations.code as location_code', 'warehouses.code as warehouse_code', 'origin.reason',
+                ])->withQueryString(),
+            'canManage' => $request->user()->can(Capability::DispatchStock->value),
+        ]);
+    }
+
+    public function resolveReservation(Request $request, int $reservation, ManageReservations $reservations): RedirectResponse
+    {
+        $data = $request->validate([
+            'operation_key' => ['required', 'uuid'],
+            'kind' => ['required', Rule::in(['release', 'dispatch'])],
+            'quantity' => ['required', 'string', 'max:22'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        if ($data['kind'] === 'release') {
+            $reservations->release($request->user(), $data['operation_key'], $reservation, $data['quantity'], $data['reason']);
+        } else {
+            $reservations->dispatch($request->user(), $data['operation_key'], $reservation, $data['quantity'], $data['reason']);
+        }
+
+        return back();
+    }
+
+    public function reconciliation(Request $request, ReconcileInventory $reconciliation, InventoryOptions $options): Response
+    {
+        Gate::authorize(Capability::ViewInventory->value);
+        $canThreshold = $request->user()->can(Capability::ManageStockThresholds->value);
+
+        $thresholds = DB::table('stock_thresholds as thresholds')->join('products', 'products.id', '=', 'thresholds.product_id')
+            ->leftJoin('warehouses', 'warehouses.id', '=', 'thresholds.warehouse_id')
+            ->select('thresholds.*', 'products.sku', 'warehouses.code as warehouse_code')
+            ->selectRaw('coalesce((select sum(levels.on_hand - levels.reserved) from stock_levels levels
+                    join storage_locations locations on locations.id = levels.location_id
+                    join warehouses parent on parent.id = locations.warehouse_id
+                    where levels.product_id = thresholds.product_id and not locations.is_transit
+                    and locations.archived_at is null and parent.archived_at is null
+                    and (thresholds.warehouse_id is null or thresholds.warehouse_id = parent.id)), 0) as available');
+
+        return Inertia::render('inventory/reconciliation', [
+            'discrepancies' => $reconciliation->discrepancies(),
+            'thresholds' => DB::query()->fromSub($thresholds, 'balances')->selectRaw('balances.*, available < minimum as is_low')
+                ->orderBy('sku')->orderBy('id')->paginate($this->perPage($request))->withQueryString(),
+            'canThreshold' => $canThreshold,
+            ...($canThreshold ? $options->thresholds() : ['products' => [], 'warehouses' => []]),
+        ]);
+    }
+
+    public function threshold(Request $request, ManageStock $stock): RedirectResponse
+    {
+        if ($request->input('warehouse_id') === 'all') {
+            $request->merge(['warehouse_id' => null]);
+        }
+        $data = $request->validate([
+            'product_id' => ['required', 'integer', 'min:1'],
+            'warehouse_id' => ['nullable', 'integer', 'min:1'],
+            'minimum' => ['required', 'string', 'max:22'],
+        ]);
+        $stock->threshold($request->user(), (int) $data['product_id'], isset($data['warehouse_id']) ? (int) $data['warehouse_id'] : null, $data['minimum']);
+
+        return back();
+    }
+}

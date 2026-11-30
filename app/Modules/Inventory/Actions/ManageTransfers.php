@@ -58,7 +58,7 @@ final class ManageTransfers
             $transfer = $this->lockedTransfer($id, 'draft');
             $items = DB::table('stock_transfer_items')->where('stock_transfer_id', $id)->orderBy('product_id')->get();
             $transit = $this->transitLocation($transfer);
-            [$catalog, $storage] = $this->posting->lockMasters($items->pluck('product_id')->all(), [$transfer->source_location_id, $transfer->destination_location_id, $transit]);
+            [$catalog, $storage] = $this->posting->lockMasters(array_values($items->map(fn (stdClass $item): int => (int) $item->product_id)->all()), [$transfer->source_location_id, $transfer->destination_location_id, $transit]);
 
             $this->posting->requirePhysical($storage->get($transfer->source_location_id));
             $this->posting->requirePhysical($storage->get($transfer->destination_location_id));
@@ -151,7 +151,7 @@ final class ManageTransfers
 
     private function transitLocation(stdClass $transfer): int
     {
-        $warehouseId = StorageLocation::query()->findOrFail($transfer->source_location_id)->warehouse_id;
+        $warehouseId = StorageLocation::query()->whereKey($transfer->source_location_id)->firstOrFail()->warehouse_id;
         $location = StorageLocation::query()->where('warehouse_id', $warehouseId)->where('is_transit', true)->first();
         if (! $location) {
             throw ValidationException::withMessages(['location_id' => 'The source warehouse has no system transit location.']);

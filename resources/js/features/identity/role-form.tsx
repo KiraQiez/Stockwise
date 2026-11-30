@@ -10,6 +10,14 @@ import type {
 import { index, store, update } from '@/routes/admin/roles';
 
 const permissionLabels: Record<string, string> = {
+    'inventory.view': 'View inventory',
+    'inventory.receive': 'Receive stock',
+    'inventory.dispatch': 'Dispatch and reserve stock',
+    'inventory.adjust': 'Adjust stock',
+    'inventory.transfer': 'Manage transfers',
+    'inventory.transfer_receive': 'Receive transfers',
+    'inventory.reconcile': 'Reconcile stock',
+    'inventory.manage_thresholds': 'Manage low-stock thresholds',
     'products.view': 'View catalog',
     'products.create': 'Create catalog records',
     'products.update': 'Edit catalog records',
