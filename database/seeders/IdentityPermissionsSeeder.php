@@ -27,11 +27,17 @@ class IdentityPermissionsSeeder extends Seeder
                 $administrator->syncPermissions($permissions->except(Capability::ManageProtectedRoles->value)->values());
             }
 
-            $readOperations = [Capability::ViewProducts->value, Capability::ViewWarehouses->value];
+            $readOperations = [Capability::ViewProducts->value, Capability::ViewWarehouses->value, Capability::ViewInventory->value];
+
+            $stockOperations = [Capability::ReceiveStock->value, Capability::DispatchStock->value, Capability::ReceiveTransfers->value];
 
             foreach ([
-                'Warehouse Manager' => [...$readOperations, Capability::ManageWarehouses->value],
-                'Warehouse Staff' => $readOperations,
+                'Warehouse Manager' => [
+                    ...$readOperations, ...$stockOperations, Capability::ManageWarehouses->value,
+                    Capability::AdjustStock->value, Capability::TransferStock->value,
+                    Capability::ReconcileStock->value, Capability::ManageStockThresholds->value,
+                ],
+                'Warehouse Staff' => [...$readOperations, ...$stockOperations],
                 'Procurement Officer' => $readOperations,
                 'Analyst' => [],
             ] as $name => $grants) {
