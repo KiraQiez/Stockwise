@@ -232,7 +232,7 @@ export function TableFilters({
         >
             <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-0 [&>div]:basis-full sm:[&>div]:max-w-44 sm:[&>div]:flex-[1_1_9rem] sm:[&>div:has(input[type=search])]:max-w-none sm:[&>div:has(input[type=search])]:flex-[2_1_14rem]">
                 {children}
-                <span className="flex shrink-0 gap-2">
+                <span className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto">
                     <Button type="submit" disabled={processing}>
                         Apply
                     </Button>
