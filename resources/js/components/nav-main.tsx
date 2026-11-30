@@ -30,7 +30,12 @@ export function NavMain({ items }: { items: NavItem[] }) {
                                 prefetch
                                 onClick={() => setOpenMobile(false)}
                             >
-                                {item.icon && <item.icon />}
+                                {item.icon && (
+                                    <item.icon
+                                        aria-hidden="true"
+                                        className="in-[[data-active=true]]:fill-current in-[[data-active=true]]:[&.lucide-shield-check>path:last-child]:stroke-sidebar-accent"
+                                    />
+                                )}
                                 <span>{item.title}</span>
                             </Link>
                         </SidebarMenuButton>
