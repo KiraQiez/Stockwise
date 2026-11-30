@@ -1,9 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Errors, Field } from '@/features/identity/admin-controls';
-import { useInventoryNavigation } from '@/hooks/use-application-navigation';
 
 export type ProductOption = { id: number; sku: string; name: string };
 export type LocationOption = {
@@ -31,43 +30,30 @@ export function quantity(value: string) {
 
 export function InventoryFrame({
     title,
+    description,
     action,
     children,
 }: {
     title: string;
+    description?: string;
     action?: ReactNode;
     children: ReactNode;
 }) {
-    const sections = useInventoryNavigation();
-
     return (
         <div className="space-y-6 p-4 sm:p-6">
             <Head title={title} />
-            <header className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">{title}</h1>
-                    {action}
+            <header className="flex flex-wrap items-start justify-between gap-4">
+                <div className="max-w-2xl space-y-1.5">
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        {title}
+                    </h1>
+                    {description && (
+                        <p className="text-sm leading-relaxed text-muted-foreground">
+                            {description}
+                        </p>
+                    )}
                 </div>
-                <nav
-                    aria-label="Inventory sections"
-                    className="flex flex-wrap gap-2"
-                >
-                    {sections.map(({ title, href, isActive }) => (
-                        <Button
-                            key={title}
-                            asChild
-                            size="sm"
-                            variant={isActive ? 'default' : 'outline'}
-                        >
-                            <Link
-                                href={href}
-                                aria-current={isActive ? 'page' : undefined}
-                            >
-                                {title}
-                            </Link>
-                        </Button>
-                    ))}
-                </nav>
+                {action}
             </header>
             {children}
         </div>
@@ -149,7 +135,11 @@ export function InventoryTable({
     empty?: string;
 }) {
     if (empty) {
-        return <p className="p-4 text-sm text-muted-foreground">{empty}</p>;
+        return (
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+                {empty}
+            </p>
+        );
     }
 
     return (
@@ -168,7 +158,9 @@ export function InventoryTable({
                         ))}
                     </tr>
                 </thead>
-                <tbody className="divide-y [&_td]:p-3">{children}</tbody>
+                <tbody className="divide-y [&_td]:p-3 [&_td]:align-top">
+                    {children}
+                </tbody>
             </table>
         </div>
     );

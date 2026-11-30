@@ -47,11 +47,12 @@ export default function History({
 }) {
     return (
         <InventoryFrame
-            title="Movement history"
+            title="Ledger"
+            description="Trace each stock change to its operation, location, and the person who posted it."
             action={
                 (filters.product || filters.location) && (
                     <Button asChild variant="outline">
-                        <Link href={history()}>Show all movements</Link>
+                        <Link href={history()}>View full ledger</Link>
                     </Button>
                 )
             }
@@ -77,15 +78,15 @@ export default function History({
                                 value={filters.location}
                             />
                         )}
-                        <div className="flex flex-wrap items-end gap-3">
+                        <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
                             <Field
-                                label="Stock date from"
+                                label="From stock date"
                                 name="from"
                                 type="date"
                                 defaultValue={filters.from}
                             />
                             <Field
-                                label="Stock date through"
+                                label="Through stock date"
                                 name="through"
                                 type="date"
                                 defaultValue={filters.through}
@@ -125,7 +126,7 @@ export default function History({
                     ]}
                     empty={
                         !movements.data.length
-                            ? 'No movements recorded.'
+                            ? 'No stock changes match this view.'
                             : undefined
                     }
                 >

@@ -23,7 +23,7 @@ import { index as transfers } from '@/routes/inventory/transfers';
 import { index as warehouses } from '@/routes/warehouses';
 import type { NavItem } from '@/types';
 
-export function useInventoryNavigation(): NavItem[] {
+function useInventoryNavigation(): NavItem[] {
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
     return [
@@ -31,11 +31,6 @@ export function useInventoryNavigation(): NavItem[] {
             title: 'Balances',
             href: inventory(),
             isActive: isCurrentUrl(inventory()) || isCurrentUrl(posting()),
-        },
-        {
-            title: 'Movement history',
-            href: history(),
-            isActive: isCurrentUrl(history()),
         },
         {
             title: 'Transfers',
@@ -51,6 +46,11 @@ export function useInventoryNavigation(): NavItem[] {
             title: 'Reconciliation',
             href: reconciliation(),
             isActive: isCurrentUrl(reconciliation()),
+        },
+        {
+            title: 'Ledger',
+            href: history(),
+            isActive: isCurrentUrl(history()),
         },
     ];
 }

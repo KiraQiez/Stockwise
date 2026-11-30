@@ -44,7 +44,8 @@ export default function Inventory({
 }) {
     return (
         <InventoryFrame
-            title="Inventory"
+            title="Stock balances"
+            description="See how much stock is on hand, reserved, or available at each location."
             action={
                 canPost && (
                     <Button asChild>
@@ -131,7 +132,7 @@ export default function Inventory({
                                                 },
                                             })}
                                         >
-                                            History
+                                            View ledger
                                         </Link>
                                     </Button>
                                     {canCount && balance.countable && (

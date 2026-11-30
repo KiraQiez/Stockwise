@@ -1,4 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
+import { CircleAlert, CircleCheck } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Errors,
@@ -52,18 +54,38 @@ export default function Reconciliation({
     products: ProductOption[];
     warehouses: { id: number; code: string; name: string }[];
 }) {
+    const hasDiscrepancies = discrepancies.total > 0;
+    const CheckIcon = hasDiscrepancies ? CircleAlert : CircleCheck;
+
     return (
-        <InventoryFrame title="Reconciliation">
+        <InventoryFrame
+            title="Reconciliation"
+            description="Check whether current stock balances agree with the ledger, open reservations, and transfers still in transit. Open the ledger for a flagged item to investigate where the numbers diverged."
+        >
             <section className="overflow-hidden rounded-lg border bg-card">
-                <header className="space-y-1 border-b p-4">
-                    <h2 className="font-semibold">Balance discrepancies</h2>
-                    <p className="text-sm text-muted-foreground">
-                        {discrepancies.total
-                            ? `Showing ${discrepancies.rows.length} of ${discrepancies.total} discrepancies.`
-                            : 'Balances match the ledger, reservations and outstanding transfers.'}
-                    </p>
+                <header className="flex items-start gap-3 p-4 sm:p-5">
+                    <CheckIcon
+                        aria-hidden="true"
+                        className={
+                            hasDiscrepancies
+                                ? 'mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-300'
+                                : 'mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400'
+                        }
+                    />
+                    <div className="space-y-1">
+                        <h2 className="font-semibold">
+                            {hasDiscrepancies
+                                ? 'Stock balances need review'
+                                : 'Stock balances match'}
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            {hasDiscrepancies
+                                ? `Showing ${discrepancies.rows.length} of ${discrepancies.total} discrepancies.`
+                                : 'No discrepancies found between balances and stock records.'}
+                        </p>
+                    </div>
                 </header>
-                {!!discrepancies.total && (
+                {hasDiscrepancies && (
                     <InventoryTable
                         headings={[
                             'Stock',
@@ -71,7 +93,7 @@ export default function Reconciliation({
                             'Reserved / ledger',
                             'Open reservations',
                             'Outstanding in transit',
-                            'History',
+                            'Ledger',
                         ]}
                     >
                         {discrepancies.rows.map((row) => (
@@ -82,11 +104,11 @@ export default function Reconciliation({
                                         {row.warehouse_code} / {row.code}
                                     </p>
                                 </td>
-                                <td>
+                                <td className="tabular-nums">
                                     {quantity(row.on_hand)} /{' '}
                                     {quantity(row.ledger_on_hand)}
                                 </td>
-                                <td>
+                                <td className="tabular-nums">
                                     {quantity(row.reserved)} /{' '}
                                     {quantity(row.ledger_reserved)}
                                 </td>
@@ -106,7 +128,7 @@ export default function Reconciliation({
                                                 },
                                             })}
                                         >
-                                            View movements
+                                            View ledger
                                         </Link>
                                     </Button>
                                 </td>
@@ -116,14 +138,18 @@ export default function Reconciliation({
                 )}
             </section>
             <section className="overflow-hidden rounded-lg border bg-card">
-                <header className="border-b p-4">
+                <header className="space-y-1 border-b p-4 sm:p-5">
                     <h2 className="font-semibold">Low-stock thresholds</h2>
+                    <p className="text-sm text-muted-foreground">
+                        Set a minimum available quantity to flag products that
+                        are running low.
+                    </p>
                 </header>
                 {canThreshold && (
                     <Form
                         action={threshold()}
                         resetOnSuccess
-                        className="space-y-4 border-b p-4"
+                        className="space-y-4 border-b p-4 sm:p-5"
                         disableWhileProcessing
                     >
                         {({ errors, processing }) => (
@@ -137,7 +163,7 @@ export default function Reconciliation({
                                     />
                                     <FilterSelect
                                         name="warehouse_id"
-                                        label="Scope"
+                                        label="Warehouse"
                                         defaultValue="all"
                                         options={[
                                             {
@@ -169,7 +195,7 @@ export default function Reconciliation({
                 <InventoryTable
                     headings={[
                         'Product',
-                        'Scope',
+                        'Warehouse',
                         'Minimum',
                         'Available',
                         'Status',
@@ -184,18 +210,25 @@ export default function Reconciliation({
                         <tr key={row.id}>
                             <td>{row.sku}</td>
                             <td>{row.warehouse_code ?? 'All warehouses'}</td>
-                            <td>{quantity(row.minimum)}</td>
-                            <td>{quantity(row.available)}</td>
-                            <td
-                                className={
-                                    row.is_low
-                                        ? 'font-medium text-amber-800 dark:text-amber-300'
-                                        : ''
-                                }
-                            >
-                                {row.is_low
-                                    ? 'Below minimum'
-                                    : 'At or above minimum'}
+                            <td className="tabular-nums">
+                                {quantity(row.minimum)}
+                            </td>
+                            <td className="tabular-nums">
+                                {quantity(row.available)}
+                            </td>
+                            <td>
+                                <Badge
+                                    variant="outline"
+                                    className={
+                                        row.is_low
+                                            ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                                            : undefined
+                                    }
+                                >
+                                    {row.is_low
+                                        ? 'Below minimum'
+                                        : 'At or above minimum'}
+                                </Badge>
                             </td>
                         </tr>
                     ))}
