@@ -20,7 +20,7 @@ export default function Role({
     canUpdate: boolean;
     canDelete: boolean;
 }) {
-    const title = canUpdate ? `Edit ${role.name}` : role.name;
+    const title = canUpdate ? 'Edit Role' : role.name;
 
     return (
         <div className="space-y-6 p-4 sm:p-6">

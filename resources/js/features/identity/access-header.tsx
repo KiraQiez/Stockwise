@@ -24,10 +24,7 @@ export default function AccessHeader({
             <Head title={title} />
             <h1 className="text-2xl font-semibold">{title}</h1>
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <nav
-                    aria-label="Access and permission"
-                    className="inline-flex gap-1 rounded-full border bg-muted/50 p-1"
-                >
+                <nav aria-label="Access and permission" className="flex gap-2">
                     {sections
                         .filter(({ visible }) => visible)
                         .map(({ label, href }) => (
@@ -38,9 +35,10 @@ export default function AccessHeader({
                                     section === label ? 'page' : undefined
                                 }
                                 className={cn(
-                                    'rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                                    section === label &&
-                                        'bg-background text-foreground shadow-xs',
+                                    'inline-flex h-8 min-w-16 items-center justify-center rounded-sm border px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                    section === label
+                                        ? 'border-primary bg-primary text-primary-foreground'
+                                        : 'bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                                 )}
                             >
                                 {label}

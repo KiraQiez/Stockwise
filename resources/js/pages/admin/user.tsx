@@ -37,6 +37,7 @@ export default function User({ account, can, roles }: Props) {
         can.assign &&
         form.data.role_id !== '' &&
         form.data.role_id !== currentRole;
+    const title = can.update || can.assign ? 'Edit User' : account.name;
 
     function saveUser(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -57,12 +58,10 @@ export default function User({ account, can, roles }: Props) {
 
     return (
         <div className="space-y-6 p-4 sm:p-6">
-            <Head title={can.update ? `Edit ${account.name}` : account.name} />
+            <Head title={title} />
             <header className="flex items-start justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-semibold">
-                        {can.update ? `Edit ${account.name}` : account.name}
-                    </h1>
+                    <h1 className="text-2xl font-semibold">{title}</h1>
                     <p className="text-sm text-muted-foreground">
                         {account.email} ·{' '}
                         <span className="capitalize">{account.status}</span>
