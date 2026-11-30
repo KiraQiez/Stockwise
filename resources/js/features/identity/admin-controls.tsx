@@ -247,24 +247,27 @@ export function TableFilters({
                 </span>
             </div>
             {sortLabel && (
-                <Link
-                    href={tableUrl(url, { sort: null, direction: null })}
-                    preserveScroll
-                    preserveState
-                    className="inline-flex items-center gap-2 rounded-md border bg-background px-2.5 py-1 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                    <span>
-                        Sort by: {sortLabel},{' '}
-                        {sorting.direction === 'asc'
-                            ? 'ascending'
-                            : 'descending'}
-                    </span>
-                    <span className="sr-only">Clear sort</span>
-                    <X
-                        className="size-3.5 text-muted-foreground"
-                        aria-hidden="true"
-                    />
-                </Link>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="text-muted-foreground">Sort by:</span>
+                    <Link
+                        href={tableUrl(url, { sort: null, direction: null })}
+                        preserveScroll
+                        preserveState
+                        className="inline-flex items-center gap-2 rounded-md border bg-muted px-2.5 py-1 text-foreground hover:border-muted-foreground/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <span>
+                            {sortLabel},{' '}
+                            {sorting.direction === 'asc'
+                                ? 'ascending'
+                                : 'descending'}
+                        </span>
+                        <span className="sr-only">Clear sort</span>
+                        <X
+                            className="size-3.5 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                    </Link>
+                </div>
             )}
             <Errors errors={errors} />
         </form>
