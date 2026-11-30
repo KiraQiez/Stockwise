@@ -280,3 +280,29 @@ test('account deletion rejects self deletion and protected targets', function ()
 
     $this->assertNotSoftDeleted($protected);
 });
+
+test('saving user details and a role applies both changes together', function () {
+    $actor = demoIdentityUser('Administrator');
+    $user = demoIdentityUser('Warehouse Staff');
+    $role = Role::findByName('Analyst', 'web');
+    $protected = Role::findByName(Role::SUPER_ADMIN, 'web');
+
+    $this->actingAs($actor)->withSession(identityProof())
+        ->patch(route('admin.users.update', $user), [
+            'name' => 'Updated Name',
+            'email' => $user->email,
+            'role_id' => $protected->id,
+        ])->assertForbidden();
+
+    expect($user->refresh()->name)->not->toBe('Updated Name');
+    $this->assertDatabaseMissing('audit_records', ['action' => 'user.updated', 'subject_id' => $user->id]);
+
+    $this->patch(route('admin.users.update', $user), [
+        'name' => 'Updated Name',
+        'email' => $user->email,
+        'role_id' => $role->id,
+    ])->assertSessionHasNoErrors();
+
+    expect($user->refresh()->name)->toBe('Updated Name')
+        ->and($user->hasExactRoles([$role]))->toBeTrue();
+});

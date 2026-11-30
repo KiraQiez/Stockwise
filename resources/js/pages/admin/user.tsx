@@ -20,12 +20,29 @@ type Props = {
 };
 
 export default function User({ account, can, roles }: Props) {
-    const grants = useForm({ role_ids: account.roles.map((role) => role.id) });
+    const currentRole =
+        account.roles.length === 1 ? String(account.roles[0].id) : '';
+    const form = useForm({
+        name: account.name,
+        email: account.email,
+        role_id: currentRole,
+    });
+    const roleChanged =
+        can.assign &&
+        form.data.role_id !== '' &&
+        form.data.role_id !== currentRole;
 
-    function saveRoles(event: FormEvent) {
+    function saveUser(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (grants.data.role_ids.length === 1) {
-            grants.submit(updateRoles(account.id));
+
+        if (can.update) {
+            form.transform(({ name, email, role_id }) =>
+                roleChanged ? { name, email, role_id } : { name, email },
+            );
+            form.submit(update(account.id));
+        } else if (roleChanged) {
+            form.transform(({ role_id }) => ({ role_ids: [Number(role_id)] }));
+            form.submit(updateRoles(account.id));
         }
     }
 
@@ -49,109 +66,100 @@ export default function User({ account, can, roles }: Props) {
                     </Link>
                 </Button>
             </header>
-            <div className="grid divide-y overflow-hidden rounded-lg border bg-card lg:grid-cols-[3fr_2fr] lg:divide-x lg:divide-y-0">
-                <section
-                    id="account-details"
-                    className="min-w-0 space-y-5 p-4 sm:p-6"
-                >
-                    <h2 className="font-semibold">Account details</h2>
-                    <Form
-                        {...update.form(account.id)}
-                        onBefore={() => can.update}
-                        disableWhileProcessing
-                        className="space-y-4"
+            <form
+                onSubmit={saveUser}
+                className="overflow-hidden rounded-lg border bg-card"
+            >
+                <div className="grid divide-y lg:grid-cols-[3fr_2fr] lg:divide-x lg:divide-y-0">
+                    <section
+                        id="account-details"
+                        className="min-w-0 space-y-5 p-4 sm:p-6"
                     >
-                        {({ errors, processing }) => (
+                        <h2 className="font-semibold">Account details</h2>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Field
+                                label="Full name"
+                                name="name"
+                                value={form.data.name}
+                                onChange={(event) =>
+                                    form.setData('name', event.target.value)
+                                }
+                                readOnly={!can.update}
+                                required
+                            />
+                            <Field
+                                label="Username"
+                                value={account.email.split('@')[0]}
+                                readOnly
+                            />
+                            <Field
+                                label="User ID"
+                                value={account.id}
+                                disabled
+                            />
+                            <Field
+                                label="Email address"
+                                name="email"
+                                type="email"
+                                value={form.data.email}
+                                onChange={(event) =>
+                                    form.setData('email', event.target.value)
+                                }
+                                readOnly={!can.update || account.demo_email}
+                                required
+                            />
+                        </div>
+                    </section>
+                    <section className="min-w-0 space-y-5 bg-muted/25 p-4 sm:p-6">
+                        <h2 className="font-semibold">Access</h2>
+                        {can.assign ? (
                             <>
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <Field
-                                        label="Full name"
-                                        name="name"
-                                        defaultValue={account.name}
-                                        readOnly={!can.update}
-                                        required
-                                    />
-                                    <Field
-                                        label="Username"
-                                        value={account.email.split('@')[0]}
-                                        readOnly
-                                    />
-                                    <Field
-                                        label="User ID"
-                                        value={account.id}
-                                        disabled
-                                    />
-                                    <Field
-                                        label="Email address"
-                                        name="email"
-                                        type="email"
-                                        defaultValue={account.email}
-                                        readOnly={
-                                            !can.update || account.demo_email
-                                        }
-                                        required
-                                    />
-                                </div>
-                                {can.update && (
-                                    <>
-                                        <Errors errors={errors} />
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                        >
-                                            Save details
-                                        </Button>
-                                    </>
+                                <UserRoleSelect
+                                    roles={roles}
+                                    value={form.data.role_id}
+                                    onValueChange={(role) =>
+                                        form.setData('role_id', role)
+                                    }
+                                />
+                                {account.roles.length > 1 && (
+                                    <p className="text-sm text-muted-foreground">
+                                        Current roles:{' '}
+                                        {account.roles
+                                            .map((role) => role.name)
+                                            .join(', ')}
+                                        . Selecting a role replaces these
+                                        assignments when you save.
+                                    </p>
                                 )}
                             </>
+                        ) : (
+                            <p className="text-sm">
+                                {account.roles
+                                    .map((role) => role.name)
+                                    .join(', ') || 'No roles assigned'}
+                            </p>
                         )}
-                    </Form>
-                </section>
-                <section className="min-w-0 space-y-5 bg-muted/25 p-4 sm:p-6">
-                    <h2 className="font-semibold">Access</h2>
-                    {can.assign ? (
-                        <form onSubmit={saveRoles} className="space-y-3">
-                            <UserRoleSelect
-                                roles={roles}
-                                value={
-                                    grants.data.role_ids.length === 1
-                                        ? String(grants.data.role_ids[0])
-                                        : ''
-                                }
-                                onValueChange={(role) =>
-                                    grants.setData('role_ids', [Number(role)])
-                                }
-                            />
-                            {account.roles.length > 1 && (
-                                <p className="text-sm text-muted-foreground">
-                                    Current roles:{' '}
-                                    {account.roles
-                                        .map((role) => role.name)
-                                        .join(', ')}
-                                    . Saving one role replaces these
-                                    assignments.
-                                </p>
-                            )}
-                            <Errors errors={grants.errors} />
-                            <Button
-                                type="submit"
-                                disabled={
-                                    grants.processing ||
-                                    grants.data.role_ids.length !== 1
-                                }
-                            >
-                                Save role
-                            </Button>
-                        </form>
-                    ) : (
-                        <p className="text-sm">
-                            {account.roles
-                                .map((role) => role.name)
-                                .join(', ') || 'No roles assigned'}
-                        </p>
-                    )}
-                </section>
-            </div>
+                    </section>
+                </div>
+                <div className="px-4 sm:px-6">
+                    <Errors errors={form.errors} />
+                </div>
+                {(can.update || can.assign) && (
+                    <div className="flex flex-wrap justify-end gap-2 border-t px-4 py-3 sm:px-6">
+                        <Button variant="outline" asChild>
+                            <Link href={index()}>Cancel</Link>
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing || (!can.update && !roleChanged)
+                            }
+                        >
+                            Save user
+                        </Button>
+                    </div>
+                )}
+            </form>
             <section className="space-y-3 rounded-lg border bg-card p-4 sm:p-6">
                 <h2 className="font-semibold">Effective permissions</h2>
                 {account.permissions.length ? (

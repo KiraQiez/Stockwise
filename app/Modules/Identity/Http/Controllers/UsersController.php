@@ -113,12 +113,26 @@ class UsersController
         ]);
     }
 
-    public function update(Request $request, User $user, ManageUsers $users): RedirectResponse
+    public function update(Request $request, User $user, ManageUsers $users, IdentityChanges $changes): RedirectResponse
     {
         Gate::authorize(Capability::UpdateUsers->value);
         $request->merge(['email' => Str::lower($request->string('email')->trim()->toString())]);
-        $input = $request->validate($this->profileRules($user->id));
-        $users->updateProfile($request->user(), $user, $input['name'], $input['email']);
+        $input = $request->validate([
+            ...$this->profileRules($user->id),
+            'role_id' => ['sometimes', 'required', 'integer', 'min:1'],
+        ]);
+        $actor = $request->user();
+
+        if (isset($input['role_id'])) {
+            Gate::authorize(Capability::AssignRoles->value);
+
+            $changes->run(function () use ($actor, $user, $users, $input): void {
+                $users->updateProfile($actor, $user, $input['name'], $input['email']);
+                $users->assignRoles($actor, $user, [(int) $input['role_id']]);
+            });
+        } else {
+            $users->updateProfile($actor, $user, $input['name'], $input['email']);
+        }
 
         return back();
     }
