@@ -72,6 +72,7 @@ export function FilterSelect({
     label,
     options,
     allLabel,
+    placeholder,
     compact = false,
     ...props
 }: Pick<
@@ -81,6 +82,7 @@ export function FilterSelect({
     label: string;
     options: SelectOption[];
     allLabel?: string;
+    placeholder?: string;
     compact?: boolean;
 }) {
     const id = useId();
@@ -113,7 +115,7 @@ export function FilterSelect({
                         !compact && 'w-full',
                     )}
                 >
-                    <SelectValue />
+                    <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent
                     align="start"

@@ -18,7 +18,7 @@ final class ManageWarehouses
 {
     public function __construct(private RecordAudit $audit, private MasterDataUsage $usage) {}
 
-    /** @param array{code: string, name: string} $attributes */
+    /** @param array{code: string, name: string, manager_id?: int|null} $attributes */
     public function saveWarehouse(User $actor, ?Warehouse $warehouse, array $attributes): Warehouse
     {
         try {
@@ -27,8 +27,20 @@ final class ManageWarehouses
                 $record = $warehouse ? Warehouse::query()->lockForUpdate()->findOrFail($warehouse->id) : new Warehouse;
                 $this->ensureActive($record);
 
-                $record->fill($attributes)->save();
-                $this->audit->handle($warehouse ? AuditEvent::WarehouseUpdated : AuditEvent::WarehouseCreated, $record->id, $actor->id);
+                $record->fill($attributes);
+                $managerChanged = $record->isDirty('manager_id');
+                if ($managerChanged && $record->manager_id !== null) {
+                    $manager = User::query()->lockForUpdate()->find($record->manager_id);
+                    if (! $manager?->hasCapability(Capability::ManageWarehouses)) {
+                        throw ValidationException::withMessages(['manager_id' => 'Select an active user with permission to manage warehouses.']);
+                    }
+                }
+
+                $record->save();
+                $this->audit->handle($warehouse ? AuditEvent::WarehouseUpdated : AuditEvent::WarehouseCreated, $record->id, $actor->id, [
+                    'manager_changed' => $managerChanged,
+                    'manager_ids' => $record->manager_id === null ? [] : [(int) $record->manager_id],
+                ]);
                 if (! $warehouse) {
                     $location = $record->locations()->make(['code' => StorageLocation::TRANSIT_CODE, 'name' => 'In transit']);
                     $location->forceFill(['is_transit' => true])->save();

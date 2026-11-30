@@ -25,7 +25,7 @@ function CategoryForm({
         <Form
             action={category ? updateCategory(category.id) : storeCategory()}
             errorBag={`category-${category?.id ?? 'new'}`}
-            resetOnSuccess={category ? false : true}
+            resetOnSuccess={!category}
             className="space-y-2 border-b py-3 last:border-0"
         >
             {({ errors, processing }) => (
@@ -60,7 +60,7 @@ function UnitForm({ unit, editable }: { unit?: Unit; editable: boolean }) {
         <Form
             action={unit ? updateUnit(unit.id) : storeUnit()}
             errorBag={`unit-${unit?.id ?? 'new'}`}
-            resetOnSuccess={unit ? false : true}
+            resetOnSuccess={!unit}
             className="space-y-2 border-b py-3 last:border-0"
         >
             {({ errors, processing }) => (
@@ -133,7 +133,11 @@ export default function References({
             <div className="grid gap-4 lg:grid-cols-2">
                 <section className="rounded-lg border bg-card p-4">
                     <h2 className="font-semibold">Categories</h2>
-                    {canCreate && <CategoryForm editable />}
+                    {canCreate && (
+                        <div className="mt-3 rounded-lg border bg-muted/25 px-4">
+                            <CategoryForm editable />
+                        </div>
+                    )}
                     {categories.map((category) => (
                         <CategoryForm
                             key={category.id}
@@ -149,7 +153,11 @@ export default function References({
                 </section>
                 <section className="rounded-lg border bg-card p-4">
                     <h2 className="font-semibold">Units of measure</h2>
-                    {canCreate && <UnitForm editable />}
+                    {canCreate && (
+                        <div className="mt-3 rounded-lg border bg-muted/25 px-4">
+                            <UnitForm editable />
+                        </div>
+                    )}
                     {units.map((unit) => (
                         <UnitForm
                             key={unit.id}

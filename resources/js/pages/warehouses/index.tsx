@@ -17,6 +17,7 @@ type Warehouse = {
     name: string;
     archived_at: string | null;
     locations_count: number;
+    manager: { id: number; name: string } | null;
 };
 
 const columns = [
@@ -84,6 +85,9 @@ export default function Warehouses({
                                         />
                                     ))}
                                     <th scope="col" className="p-3">
+                                        Manager
+                                    </th>
+                                    <th scope="col" className="p-3">
                                         Physical locations
                                     </th>
                                 </tr>
@@ -108,6 +112,10 @@ export default function Warehouses({
                                                     warehouse.archived_at,
                                                 )}
                                             />
+                                        </td>
+                                        <td className="p-3">
+                                            {warehouse.manager?.name ??
+                                                'Unassigned'}
                                         </td>
                                         <td className="p-3">
                                             {warehouse.locations_count}

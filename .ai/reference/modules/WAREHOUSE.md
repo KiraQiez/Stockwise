@@ -13,6 +13,7 @@ Warehouse owns warehouse and storage-location definitions and their operational 
 ## Workflows and edge cases
 
 - Require a unique warehouse code and a unique location code within its warehouse. An inactive warehouse makes its locations ineligible for new operational work.
+- A warehouse can have a manager. New assignments require an active account with the warehouse management capability. Existing assignments are retained for reference if that account becomes inactive or loses access. Assignment does not grant access.
 - Model a system transit location per source warehouse. Expose it to inventory history and transit reporting while limiting ordinary receipt and dispatch to physical locations.
 - Prevent archival while active stock, transit, or open work depends on the record. Coordinate status changes with concurrent posting and order creation. Preserve inactive records in historical queries.
 

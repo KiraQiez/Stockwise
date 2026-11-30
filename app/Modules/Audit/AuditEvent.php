@@ -55,6 +55,7 @@ enum AuditEvent: string
             self::UserUpdated => ['name_changed', 'email_changed', 'username_changed'],
             self::UserApproved, self::UserRolesChanged => ['previous_role_ids', 'role_ids'],
             self::RoleCreated, self::RoleUpdated, self::RoleDeleted => ['name_changed', 'description_changed', 'previous_permission_ids', 'permission_ids'],
+            self::WarehouseCreated, self::WarehouseUpdated => ['manager_changed', 'manager_ids'],
             default => [],
         };
     }

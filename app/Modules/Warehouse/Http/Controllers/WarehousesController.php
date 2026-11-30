@@ -4,6 +4,8 @@ namespace App\Modules\Warehouse\Http\Controllers;
 
 use App\Concerns\ResolvesPerPage;
 use App\Http\TableQuery;
+use App\Models\User;
+use App\Modules\Identity\AccountStatus;
 use App\Modules\Identity\Capability;
 use App\Modules\Warehouse\Actions\ManageWarehouses;
 use App\Modules\Warehouse\Models\Warehouse;
@@ -29,7 +31,7 @@ class WarehousesController
         $table = new TableQuery($filters, 'code');
 
         return Inertia::render('warehouses/index', [
-            'warehouses' => Warehouse::query()
+            'warehouses' => Warehouse::query()->with('manager:id,name')
                 ->withCount(['locations' => fn ($query) => $query->where('is_transit', false)])
                 ->when($filters['search'] ?? null, fn ($query, $term) => $query->whereAny(['code', 'name'], 'ilike', '%'.$term.'%'))
                 ->when(($filters['status'] ?? null) === 'active', fn ($query) => $query->whereNull('archived_at'))
@@ -46,18 +48,21 @@ class WarehousesController
         Gate::authorize(Capability::ViewWarehouses->value);
         Gate::authorize(Capability::ManageWarehouses->value);
 
-        return Inertia::render('warehouses/warehouse', ['warehouse' => null, 'locations' => null, 'canManage' => true]);
+        return Inertia::render('warehouses/warehouse', ['warehouse' => null, 'locations' => null, 'canManage' => true, 'managers' => $this->managerOptions()]);
     }
 
     public function show(Request $request, Warehouse $warehouse): Response
     {
         Gate::authorize(Capability::ViewWarehouses->value);
 
+        $canManage = $warehouse->isActive() && $request->user()->can(Capability::ManageWarehouses->value);
+
         return Inertia::render('warehouses/warehouse', [
-            'warehouse' => $warehouse,
+            'warehouse' => $warehouse->load('manager:id,name'),
             'locations' => $warehouse->locations()->orderByDesc('is_transit')->orderBy('code')
                 ->paginate($this->perPage($request))->withQueryString(),
-            'canManage' => $warehouse->isActive() && $request->user()->can(Capability::ManageWarehouses->value),
+            'canManage' => $canManage,
+            'managers' => $canManage ? $this->managerOptions() : [],
         ]);
     }
 
@@ -84,16 +89,37 @@ class WarehousesController
         return back();
     }
 
-    /** @return array{code: string, name: string} */
+    /** @return list<array{id: int, name: string}> */
+    private function managerOptions(): array
+    {
+        return array_values(User::query()
+            ->where('status', AccountStatus::Active)
+            ->whereHas('roles.permissions', fn ($query) => $query->where('name', Capability::ManageWarehouses->value))
+            ->orderBy('name')->orderBy('id')->get(['id', 'name'])
+            ->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name])->all());
+    }
+
+    /** @return array{code: string, name: string, manager_id?: int|null} */
     private function validateDetails(Request $request): array
     {
         if (is_string($request->input('code'))) {
             $request->merge(['code' => strtoupper(trim($request->input('code')))]);
         }
 
-        return $request->validate([
+        if ($request->input('manager_id') === 'unassigned') {
+            $request->merge(['manager_id' => null]);
+        }
+
+        $details = $request->validate([
+            'manager_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'code' => ['required', 'string', 'max:64', 'regex:/^[A-Z0-9][A-Z0-9._-]*$/D'],
             'name' => ['required', 'string', 'max:255'],
         ]);
+
+        if (isset($details['manager_id'])) {
+            $details['manager_id'] = (int) $details['manager_id'];
+        }
+
+        return $details;
     }
 }

@@ -4,10 +4,12 @@ use App\Contracts\MasterDataUsage;
 use App\Models\User;
 use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Audit\AuditEvent;
+use App\Modules\Identity\AccountStatus;
 use App\Modules\Warehouse\Models\StorageLocation;
 use App\Modules\Warehouse\Models\Warehouse;
 use Database\Seeders\DemoMasterDataSeeder;
 use Database\Seeders\IdentityPermissionsSeeder;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -105,4 +107,32 @@ test('optional demo master data seeding preserves edits and does not duplicate r
         ->and($warehouse->locations()->count())->toBe(2)
         ->and($warehouse->locations()->where('is_transit', true)->count())->toBe(1);
     $this->assertDatabaseCount('products', 1);
+});
+
+test('warehouse manager assignments are optional and new assignments require active warehouse management access', function () {
+    $administrator = User::factory()->create()->assignRole('Administrator');
+    $manager = User::factory()->create()->assignRole('Warehouse Manager');
+    $staff = User::factory()->create()->assignRole('Warehouse Staff');
+    $input = ['code' => 'MANAGED', 'name' => 'Managed warehouse'];
+
+    $this->actingAs($administrator)->get(route('warehouses.create'))
+        ->assertInertia(fn (Assert $page) => $page->has('managers', 2));
+    $this->post(route('warehouses.store'), [...$input, 'manager_id' => $staff->id])->assertSessionHasErrors('manager_id');
+    $this->post(route('warehouses.store'), [...$input, 'manager_id' => (string) $manager->id])->assertSessionHasNoErrors();
+
+    $warehouse = Warehouse::query()->where('code', 'MANAGED')->firstOrFail();
+    expect($warehouse->manager_id)->toBe($manager->id);
+    $this->get(route('warehouses.index', ['search' => 'MANAGED']))
+        ->assertInertia(fn (Assert $page) => $page->where('warehouses.data.0.manager.name', $manager->name));
+
+    $manager->forceFill(['status' => AccountStatus::Inactive])->save();
+    $this->patch(route('warehouses.update', $warehouse), [...$input, 'manager_id' => $manager->id])->assertSessionHasNoErrors();
+    $this->patch(route('warehouses.update', $warehouse), [...$input, 'manager_id' => 'unassigned'])->assertSessionHasNoErrors();
+    expect($warehouse->fresh()->manager_id)->toBeNull();
+    $this->patch(route('warehouses.update', $warehouse), [...$input, 'manager_id' => $manager->id])->assertSessionHasErrors('manager_id');
+
+    $audit = DB::table('audit_records')->where('action', 'warehouse.updated')->where('subject_id', $warehouse->id)->latest('id')->firstOrFail();
+    $details = json_decode($audit->details, true, flags: JSON_THROW_ON_ERROR);
+    expect($details['manager_changed'])->toBeTrue()
+        ->and($details['manager_ids'])->toBeEmpty();
 });

@@ -1,6 +1,11 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Errors, Field, Pages } from '@/features/identity/admin-controls';
+import {
+    Errors,
+    Field,
+    FilterSelect,
+    Pages,
+} from '@/features/identity/admin-controls';
 import type { Page } from '@/features/identity/admin-controls';
 import {
     ArchiveRecord,
@@ -13,13 +18,16 @@ import {
     update as updateLocation,
 } from '@/routes/warehouses/locations';
 
+type Manager = { id: number; name: string };
+
 type Warehouse = {
     id: number;
     code: string;
     name: string;
     archived_at: string | null;
+    manager: Manager | null;
 };
-type Location = Warehouse & { is_transit: boolean };
+type Location = Omit<Warehouse, 'manager'> & { is_transit: boolean };
 
 function LocationForm({
     warehouse,
@@ -76,15 +84,33 @@ export default function WarehouseEditor({
     warehouse,
     locations,
     canManage,
+    managers,
 }: {
     warehouse: Warehouse | null;
     locations: Page<Location> | null;
     canManage: boolean;
+    managers: Manager[];
 }) {
     const title = warehouse ? warehouse.name : 'Create warehouse';
+    const manager = warehouse?.manager;
+    const managerOptions = [
+        { value: 'unassigned', label: 'Unassigned' },
+        ...managers.map((option) => ({
+            value: String(option.id),
+            label: option.name,
+        })),
+        ...(manager && !managers.some((option) => option.id === manager.id)
+            ? [
+                  {
+                      value: String(manager.id),
+                      label: `${manager.name} (current assignment)`,
+                  },
+              ]
+            : []),
+    ];
 
     return (
-        <div className="max-w-5xl space-y-6 p-4 sm:p-6">
+        <div className="space-y-6 p-4 sm:p-6">
             <Head title={title} />
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -95,44 +121,83 @@ export default function WarehouseEditor({
                         />
                     )}
                 </div>
-                <Button variant="outline" asChild>
-                    <Link href={index()}>Back to warehouses</Link>
-                </Button>
+                {warehouse && (
+                    <Button variant="outline" asChild>
+                        <Link href={index()}>Back to warehouses</Link>
+                    </Button>
+                )}
             </header>
             <Form
                 key={warehouse?.id ?? 'new'}
                 action={warehouse ? update(warehouse.id) : store()}
                 errorBag="warehouse-details"
                 disableWhileProcessing
-                className="space-y-4 rounded-lg border bg-card p-4 sm:p-6"
+                className="overflow-hidden rounded-lg border bg-card"
             >
                 {({ errors, processing }) => (
                     <>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <Field
-                                label="Warehouse code"
-                                name="code"
-                                defaultValue={warehouse?.code}
-                                maxLength={64}
-                                required
-                                readOnly={!canManage}
-                            />
-                            <Field
-                                label="Warehouse name"
-                                name="name"
-                                defaultValue={warehouse?.name}
-                                maxLength={255}
-                                required
-                                readOnly={!canManage}
-                            />
+                        <div className="grid divide-y lg:grid-cols-[3fr_2fr] lg:divide-x lg:divide-y-0">
+                            <section className="min-w-0 space-y-5 p-4 sm:p-6">
+                                <h2 className="font-semibold">
+                                    Warehouse details
+                                </h2>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field
+                                        label="Warehouse code"
+                                        name="code"
+                                        defaultValue={warehouse?.code}
+                                        maxLength={64}
+                                        required
+                                        readOnly={!canManage}
+                                    />
+                                    <Field
+                                        label="Warehouse name"
+                                        name="name"
+                                        defaultValue={warehouse?.name}
+                                        maxLength={255}
+                                        required
+                                        readOnly={!canManage}
+                                    />
+                                </div>
+                            </section>
+                            <section className="min-w-0 space-y-5 bg-muted/25 p-4 sm:p-6">
+                                <h2 className="font-semibold">Management</h2>
+                                {canManage ? (
+                                    <FilterSelect
+                                        name="manager_id"
+                                        label="Manager"
+                                        defaultValue={
+                                            manager
+                                                ? String(manager.id)
+                                                : 'unassigned'
+                                        }
+                                        options={managerOptions}
+                                    />
+                                ) : (
+                                    <Field
+                                        label="Manager"
+                                        readOnly
+                                        value={manager?.name ?? 'Unassigned'}
+                                    />
+                                )}
+                            </section>
                         </div>
-                        <Errors errors={errors} />
+                        {Object.keys(errors).length > 0 && (
+                            <div className="px-4 pb-4 sm:px-6">
+                                <Errors errors={errors} />
+                            </div>
+                        )}
                         {canManage && (
-                            <Button type="submit" disabled={processing}>
-                                {warehouse
-                                    ? 'Save warehouse'
-                                    : 'Create warehouse'}
-                            </Button>
+                            <div className="flex flex-wrap justify-end gap-2 border-t px-4 py-3 sm:px-6">
+                                <Button variant="outline" asChild>
+                                    <Link href={index()}>Cancel</Link>
+                                </Button>
+                                <Button type="submit" disabled={processing}>
+                                    {warehouse
+                                        ? 'Save warehouse'
+                                        : 'Create warehouse'}
+                                </Button>
+                            </div>
                         )}
                     </>
                 )}
@@ -147,7 +212,10 @@ export default function WarehouseEditor({
                         </p>
                     )}
                     {canManage && (
-                        <div className="rounded-lg border bg-muted/25 p-4">
+                        <div className="space-y-3 rounded-lg border bg-muted/25 p-4">
+                            <h3 className="text-sm font-semibold">
+                                New storage location
+                            </h3>
                             <LocationForm warehouse={warehouse} />
                         </div>
                     )}

@@ -80,7 +80,7 @@ export default function RoleForm({
             onSubmit={submit}
             className="overflow-hidden rounded-lg border bg-card"
         >
-            <div className="grid divide-y lg:grid-cols-[2fr_3fr] lg:divide-x lg:divide-y-0">
+            <div className="grid divide-y lg:grid-cols-[3fr_2fr] lg:divide-x lg:divide-y-0">
                 <section
                     id="role-details"
                     className="min-w-0 space-y-5 p-4 sm:p-6"
