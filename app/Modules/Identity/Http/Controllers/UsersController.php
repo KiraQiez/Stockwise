@@ -97,7 +97,7 @@ class UsersController
 
         return Inertia::render('admin/user', [
             'account' => [
-                ...$user->only('id', 'name', 'email', 'status', 'email_verified_at'),
+                ...$user->only('id', 'uuid', 'name', 'email', 'status', 'email_verified_at'),
                 'demo_email' => array_key_exists($user->email, config('showcase.accounts')),
                 'roles' => $user->roles->map->only('id', 'name')->values(),
                 'permissions' => $user->getPermissionsViaRoles()->pluck('name')
@@ -134,6 +134,8 @@ class UsersController
             $users->updateProfile($actor, $user, $input['name'], $input['email']);
         }
 
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'User updated.']);
+
         return back();
     }
 
@@ -150,6 +152,8 @@ class UsersController
     {
         Gate::authorize(Capability::AssignRoles->value);
         $users->assignRoles($request->user(), $user, $this->roleIds($request));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'User updated.']);
 
         return back();
     }

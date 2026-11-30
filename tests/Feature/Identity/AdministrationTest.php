@@ -8,6 +8,7 @@ use Database\Seeders\IdentityPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 
@@ -33,7 +34,8 @@ test('an administrator assigns an existing account roles and can find its audit 
 
     $this->actingAs($actor)->withSession(identityProof())
         ->put(route('admin.users.roles.update', $user), ['role_ids' => [$role->id]])
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'User updated.']);
 
     expect($user->refresh()->status)->toBe(AccountStatus::Active)
         ->and($user->hasRole($role))->toBeTrue();
@@ -292,7 +294,8 @@ test('saving user details and a role applies both changes together', function ()
             'name' => 'Updated Name',
             'email' => $user->email,
             'role_id' => $protected->id,
-        ])->assertForbidden();
+        ])->assertForbidden()
+        ->assertInertiaFlashMissing('toast');
 
     expect($user->refresh()->name)->not->toBe('Updated Name');
     $this->assertDatabaseMissing('audit_records', ['action' => 'user.updated', 'subject_id' => $user->id]);
@@ -301,8 +304,20 @@ test('saving user details and a role applies both changes together', function ()
         'name' => 'Updated Name',
         'email' => $user->email,
         'role_id' => $role->id,
-    ])->assertSessionHasNoErrors();
+    ])->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'User updated.']);
 
     expect($user->refresh()->name)->toBe('Updated Name')
         ->and($user->hasExactRoles([$role]))->toBeTrue();
+});
+
+test('account details show a unique user UUID', function () {
+    $actor = demoIdentityUser('Administrator')->refresh();
+    $user = User::factory()->create()->refresh();
+
+    expect(Str::isUuid($user->uuid))->toBeTrue()
+        ->and($user->uuid)->not->toBe($actor->uuid);
+
+    $this->actingAs($actor)->get(route('admin.users.show', $user))
+        ->assertInertia(fn (Assert $page) => $page->where('account.uuid', $user->uuid));
 });
