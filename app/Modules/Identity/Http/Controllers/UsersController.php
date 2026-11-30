@@ -51,6 +51,23 @@ class UsersController
         ]);
     }
 
+    public function create(): Response
+    {
+        Gate::authorize(Capability::ViewUsers->value);
+
+        return Inertia::render('admin/create-user');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Gate::authorize(Capability::ViewUsers->value);
+        abort_if($request->expectsJson(), 403, 'User creation is disabled.');
+
+        return to_route('admin.users.create')->withErrors([
+            'creation' => 'User creation is disabled in this demo.',
+        ]);
+    }
+
     public function show(Request $request, User $user, IdentityChanges $changes): Response
     {
         Gate::authorize(Capability::ViewUsers->value);

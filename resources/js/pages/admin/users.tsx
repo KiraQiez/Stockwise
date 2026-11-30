@@ -14,7 +14,7 @@ import type {
     Sorting,
 } from '@/features/identity/admin-controls';
 import { Button } from '@/components/ui/button';
-import { index, show } from '@/routes/admin/users';
+import { create, index, show } from '@/routes/admin/users';
 
 const columns = [
     { value: 'name', label: 'Name' },
@@ -35,21 +35,9 @@ export default function Users({ users, roles, filters, sorting }: Props) {
             <Head title="Users" />
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <h1 className="text-2xl font-semibold">Users</h1>
-                <div className="space-y-1 sm:text-right">
-                    <Button
-                        type="button"
-                        disabled
-                        aria-describedby="create-user-disabled"
-                    >
-                        Create user
-                    </Button>
-                    <p
-                        id="create-user-disabled"
-                        className="text-sm text-muted-foreground"
-                    >
-                        User creation is disabled in this showcase.
-                    </p>
-                </div>
+                <Button asChild>
+                    <Link href={create()}>Create user</Link>
+                </Button>
             </div>
             <TableFilters
                 action={index.url()}

@@ -62,6 +62,8 @@ test('user creation refuses reserved demo addresses as well', function () {
     $user = demoIdentityUser('Administrator');
 
     $this->actingAs($user)->withSession(identityProof())
-        ->post(route('admin.users.store'), ['name' => 'Reserve', 'email' => 'analyst@example.com'])->assertForbidden();
+        ->post(route('admin.users.store'), ['name' => 'Reserve', 'email' => 'analyst@example.com'])
+        ->assertRedirect(route('admin.users.create'))
+        ->assertSessionHasErrors('creation');
     $this->assertDatabaseMissing('users', ['email' => 'analyst@example.com']);
 });

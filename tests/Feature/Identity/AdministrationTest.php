@@ -119,13 +119,21 @@ test('deactivation clears session records and remember tokens and supports audit
     expect($user->refresh()->status)->toBe(AccountStatus::Active);
 });
 
-test('user creation is disabled even for administrators', function () {
+test('the demo user form is available to administrators but submissions never create users', function () {
     Notification::fake();
     $actor = demoIdentityUser('Administrator');
 
-    $this->actingAs($actor)->get(route('admin.users.index'))
-        ->assertInertia(fn (Assert $page) => $page->component('admin/users')->missing('canCreate'));
-    $this->postJson(route('admin.users.store'), ['name' => 'New hire', 'email' => 'newhire@example.com'])
+    $form = route('admin.users.create');
+    $input = ['name' => 'New hire', 'email' => 'newhire@example.com'];
+
+    $this->actingAs($actor)->get($form)
+        ->assertInertia(fn (Assert $page) => $page->component('admin/create-user'));
+
+    $this->post(route('admin.users.store'), $input)
+        ->assertRedirect($form)
+        ->assertSessionHasErrors(['creation' => 'User creation is disabled in this demo.']);
+
+    $this->postJson(route('admin.users.store'), $input)
         ->assertForbidden()->assertJsonPath('message', 'User creation is disabled.');
 
     $this->assertDatabaseMissing('users', ['email' => 'newhire@example.com']);
@@ -212,4 +220,13 @@ test('roles can be sorted by member count and their assigned users can be filter
         ->assertInertia(fn (Assert $page) => $page
             ->has('members.data', 1)
             ->where('members.data.0.id', $member->id));
+});
+
+test('staff without user administration access cannot access or submit the demo user form', function () {
+    $this->actingAs(demoIdentityUser('Warehouse Staff'))
+        ->get(route('admin.users.create'))
+        ->assertForbidden();
+
+    $this->post(route('admin.users.store'), ['name' => 'New hire', 'email' => 'newhire@example.com'])
+        ->assertForbidden();
 });

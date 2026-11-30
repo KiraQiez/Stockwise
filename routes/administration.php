@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'account.active'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('users', [UsersController::class, 'index'])->name('users.index');
-    Route::post('users', fn () => abort(403, 'User creation is disabled.'))->name('users.store');
+    Route::get('users/create', [UsersController::class, 'create'])->name('users.create');
+    Route::post('users', [UsersController::class, 'store'])->name('users.store');
     Route::get('users/{user}', [UsersController::class, 'show'])->name('users.show');
     Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
     Route::get('roles/{role}', [RolesController::class, 'show'])->name('roles.show');
