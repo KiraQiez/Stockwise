@@ -3,14 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Errors, Field } from '@/features/identity/admin-controls';
-import { useCurrentUrl } from '@/hooks/use-current-url';
-import {
-    history,
-    index,
-    reconciliation,
-    reservations,
-} from '@/routes/inventory';
-import { index as transfers } from '@/routes/inventory/transfers';
+import { useInventoryNavigation } from '@/hooks/use-application-navigation';
 
 export type ProductOption = { id: number; sku: string; name: string };
 export type LocationOption = {
@@ -36,14 +29,6 @@ export function quantity(value: string) {
     return value.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1');
 }
 
-const sections = [
-    { label: 'Balances', href: index() },
-    { label: 'Movement history', href: history() },
-    { label: 'Transfers', href: transfers() },
-    { label: 'Reservations', href: reservations() },
-    { label: 'Reconciliation', href: reconciliation() },
-];
-
 export function InventoryFrame({
     title,
     action,
@@ -53,7 +38,7 @@ export function InventoryFrame({
     action?: ReactNode;
     children: ReactNode;
 }) {
-    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+    const sections = useInventoryNavigation();
 
     return (
         <div className="space-y-6 p-4 sm:p-6">
@@ -67,27 +52,21 @@ export function InventoryFrame({
                     aria-label="Inventory sections"
                     className="flex flex-wrap gap-2"
                 >
-                    {sections.map(({ label, href }) => {
-                        const selected =
-                            label === 'Transfers'
-                                ? isCurrentOrParentUrl(href)
-                                : isCurrentUrl(href);
-                        return (
-                            <Button
-                                key={label}
-                                asChild
-                                size="sm"
-                                variant={selected ? 'default' : 'outline'}
+                    {sections.map(({ title, href, isActive }) => (
+                        <Button
+                            key={title}
+                            asChild
+                            size="sm"
+                            variant={isActive ? 'default' : 'outline'}
+                        >
+                            <Link
+                                href={href}
+                                aria-current={isActive ? 'page' : undefined}
                             >
-                                <Link
-                                    href={href}
-                                    aria-current={selected ? 'page' : undefined}
-                                >
-                                    {label}
-                                </Link>
-                            </Button>
-                        );
-                    })}
+                                {title}
+                            </Link>
+                        </Button>
+                    ))}
                 </nav>
             </header>
             {children}

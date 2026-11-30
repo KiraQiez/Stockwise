@@ -41,7 +41,7 @@ const activeItemStyles =
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const page = usePage();
-    const mainNavItems = useApplicationNavigation();
+    const mainNavItems = useApplicationNavigation('header');
     const { auth } = page.props;
     const getInitials = useInitials();
     const { isCurrentUrl } = useCurrentUrl();
