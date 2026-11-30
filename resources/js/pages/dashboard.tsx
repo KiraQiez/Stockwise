@@ -2,7 +2,6 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { PackageOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { index as inventory } from '@/routes/inventory';
-import { dashboard } from '@/routes';
 
 export default function Dashboard() {
     const { viewInventory } = usePage().props.auth.can;
@@ -38,12 +37,3 @@ export default function Dashboard() {
         </>
     );
 }
-
-Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-    ],
-};
