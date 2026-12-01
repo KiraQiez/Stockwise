@@ -12,7 +12,10 @@ export function SectionSelector({
     sections: { label: string; href: NavItem['href'] }[];
 }) {
     return (
-        <nav aria-label={label} className="rounded-md border bg-muted/60 p-0.5">
+        <nav
+            aria-label={label}
+            className="rounded-md border border-input bg-secondary p-0.5"
+        >
             <div className="relative grid auto-cols-fr grid-flow-col">
                 <span
                     aria-hidden="true"
