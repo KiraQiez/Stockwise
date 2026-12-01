@@ -166,9 +166,9 @@ export default function References({
     const visible: (Category | Unit)[] = isUnit ? units : categories;
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title="Categories and units" />
-            <h1 className="text-2xl font-semibold">Categories and units</h1>
+            <h1 className="page-title">Categories and units</h1>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <nav
                     aria-label="Catalog references"
@@ -232,11 +232,11 @@ export default function References({
                     ]}
                 />
             </TableFilters>
-            <div className="overflow-hidden rounded-lg border bg-card">
+            <div className="overflow-hidden workspace-panel">
                 {visible.length ? (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b bg-muted/50">
+                        <table className="data-table">
+                            <thead>
                                 <tr>
                                     {isUnit && (
                                         <th scope="col" className="p-3">

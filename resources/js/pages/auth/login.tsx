@@ -1,4 +1,5 @@
-import { Form, Head, useForm } from '@inertiajs/react';
+import { Form, Head, Link, useForm } from '@inertiajs/react';
+import AppLogoIcon from '@/components/app-logo-icon';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -7,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { register } from '@/routes';
+import { home, register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -35,10 +36,35 @@ export default function Login({
         <>
             <Head title="Log in" />
 
-            <div className="grid gap-6 md:grid-cols-2 md:gap-8">
-                <div className="space-y-5">
+            <div className="grid md:grid-cols-2">
+                <section
+                    className="space-y-6 p-6 sm:p-10"
+                    aria-labelledby="login-heading"
+                >
+                    <Link
+                        href={home()}
+                        className="inline-flex items-center gap-2 rounded-lg font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                        <AppLogoIcon className="size-10" />
+                        <span className="text-lg">StockWise</span>
+                    </Link>
+                    <div className="space-y-2">
+                        <h1
+                            id="login-heading"
+                            className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl"
+                        >
+                            Log in to StockWise
+                        </h1>
+                        <p className="text-muted-foreground">
+                            Enter your email and password to access your
+                            warehouse workspace.
+                        </p>
+                    </div>
                     {status && (
-                        <div className="rounded-lg bg-success-surface p-3 text-sm font-medium text-success">
+                        <div
+                            role="status"
+                            className="rounded-lg bg-success-surface p-3 text-sm font-medium text-success"
+                        >
                             {status}
                         </div>
                     )}
@@ -59,11 +85,21 @@ export default function Login({
                                             id="email"
                                             type="email"
                                             name="email"
+                                            className="h-11"
+                                            aria-invalid={Boolean(errors.email)}
+                                            aria-describedby={
+                                                errors.email
+                                                    ? 'login-email-error'
+                                                    : undefined
+                                            }
                                             required
                                             autoComplete="email"
                                             placeholder="email@example.com"
                                         />
-                                        <InputError message={errors.email} />
+                                        <InputError
+                                            id="login-email-error"
+                                            message={errors.email}
+                                        />
                                     </div>
 
                                     <div className="grid gap-2">
@@ -83,11 +119,23 @@ export default function Login({
                                         <PasswordInput
                                             id="password"
                                             name="password"
+                                            className="h-11"
+                                            aria-invalid={Boolean(
+                                                errors.password,
+                                            )}
+                                            aria-describedby={
+                                                errors.password
+                                                    ? 'login-password-error'
+                                                    : undefined
+                                            }
                                             required
                                             autoComplete="current-password"
                                             placeholder="Password"
                                         />
-                                        <InputError message={errors.password} />
+                                        <InputError
+                                            id="login-password-error"
+                                            message={errors.password}
+                                        />
                                     </div>
 
                                     <div className="flex items-center space-x-3">
@@ -102,6 +150,7 @@ export default function Login({
 
                                     <Button
                                         type="submit"
+                                        size="lg"
                                         className="mt-2 w-full"
                                         disabled={processing}
                                         data-test="login-button"
@@ -118,31 +167,34 @@ export default function Login({
                         Don't have an account?{' '}
                         <TextLink href={register()}>Register</TextLink>
                     </p>
-                </div>
+                </section>
                 <section
                     aria-labelledby="demo-accounts-heading"
-                    className="min-w-0 space-y-3 border-t pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-8"
+                    className="min-w-0 space-y-4 border-t bg-accent p-6 sm:p-10 md:border-t-0 md:border-l"
                 >
-                    <h2 id="demo-accounts-heading" className="font-semibold">
+                    <h2
+                        id="demo-accounts-heading"
+                        className="text-xl font-semibold tracking-tight text-accent-foreground"
+                    >
                         Demo accounts
                     </h2>
                     <p className="text-sm text-muted-foreground">
                         Password for all demo accounts{' '}
-                        <code className="rounded bg-muted px-1.5 py-0.5 text-foreground">
+                        <code className="rounded-md border bg-card px-1.5 py-0.5 text-foreground">
                             {demoPassword}
                         </code>
                     </p>
-                    <ul className="divide-y overflow-hidden rounded-xl border bg-background">
+                    <ul className="divide-y overflow-hidden workspace-panel">
                         {demoAccounts.map((account) => (
                             <li
                                 key={account.email}
-                                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2"
                             >
                                 <div className="min-w-0">
                                     <p className="text-sm font-medium">
                                         {account.name}
                                     </p>
-                                    <p className="text-xs break-all text-muted-foreground">
+                                    <p className="text-xs wrap-anywhere text-muted-foreground">
                                         {account.email}
                                     </p>
                                 </div>
@@ -171,7 +223,5 @@ export default function Login({
 }
 
 Login.layout = {
-    title: 'Log in to StockWise',
     wide: true,
-    description: 'Enter your email and password, or choose a demo account.',
 };

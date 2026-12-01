@@ -11,7 +11,7 @@ export default function InputError({
             role="alert"
             {...props}
             className={cn(
-                'rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200',
+                'rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground',
                 className,
             )}
         >

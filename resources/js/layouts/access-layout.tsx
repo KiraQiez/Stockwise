@@ -17,10 +17,10 @@ export default function AccessLayout({ children }: { children: ReactNode }) {
     ].filter(({ visible }) => visible);
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title={title} />
             <header className="space-y-4">
-                <h1 className="text-2xl font-semibold">{title}</h1>
+                <h1 className="page-title">{title}</h1>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <nav
                         aria-label="Access and permission"

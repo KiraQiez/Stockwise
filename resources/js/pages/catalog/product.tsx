@@ -127,11 +127,11 @@ export default function ProductEditor({
     const hasReferences = categories.length > 0 && units.length > 0;
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title={title} />
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-semibold">{title}</h1>
+                    <h1 className="page-title">{title}</h1>
                     {product && (
                         <RecordStatus archived={Boolean(product.archived_at)} />
                     )}
@@ -152,7 +152,7 @@ export default function ProductEditor({
                 resetOnSuccess={['image']}
                 onSuccess={() => setSelectedImage(null)}
                 disableWhileProcessing
-                className="overflow-hidden rounded-lg border bg-card"
+                className="overflow-hidden workspace-panel"
             >
                 {({ errors, processing }) => (
                     <>
@@ -360,7 +360,7 @@ export default function ProductEditor({
                                     Product preview
                                 </h2>
                                 <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-                                    <div className="flex aspect-video items-center justify-center bg-linear-to-br from-violet-100 to-amber-50 dark:from-violet-950/40 dark:to-amber-950/25">
+                                    <div className="flex aspect-video items-center justify-center bg-accent">
                                         {previewUrl ? (
                                             <img
                                                 src={previewUrl}
@@ -373,7 +373,7 @@ export default function ProductEditor({
                                             />
                                         ) : (
                                             <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
-                                                <div className="flex size-12 items-center justify-center rounded-xl bg-card text-violet-700 dark:text-violet-300">
+                                                <div className="flex size-12 items-center justify-center rounded-xl bg-card text-accent-foreground">
                                                     {canSave ? (
                                                         <ImagePlus
                                                             aria-hidden="true"

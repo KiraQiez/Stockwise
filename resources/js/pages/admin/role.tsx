@@ -22,10 +22,10 @@ export default function Role({
     const title = canUpdate ? 'Edit Role' : role.name;
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title={title} />
             <header className="flex flex-wrap items-start justify-between gap-4">
-                <h1 className="text-2xl font-semibold">{title}</h1>
+                <h1 className="page-title">{title}</h1>
                 <BackButton href={index()} />
             </header>
             <RoleForm
@@ -35,7 +35,7 @@ export default function Role({
                 editable={canUpdate}
             />
             {canDelete && (
-                <section className="space-y-4 rounded-lg border bg-card p-4 sm:p-6">
+                <section className="space-y-4 workspace-panel p-4 sm:p-6">
                     <h2 className="font-semibold">Role management</h2>
                     <DeleteRole role={role} />
                 </section>

@@ -16,7 +16,13 @@ import { Errors } from '@/features/identity/admin-controls';
 
 export function RecordStatus({ archived }: { archived: boolean }) {
     return (
-        <span className={archived ? 'text-muted-foreground' : 'font-medium'}>
+        <span
+            className={
+                archived
+                    ? 'inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground'
+                    : 'inline-flex rounded-full bg-success-surface px-2.5 py-0.5 text-xs font-medium text-success'
+            }
+        >
             {archived ? 'Archived' : 'Active'}
         </span>
     );

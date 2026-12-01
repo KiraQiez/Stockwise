@@ -40,13 +40,11 @@ export function InventoryFrame({
     children: ReactNode;
 }) {
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title={title} />
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div className="max-w-2xl space-y-1.5">
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        {title}
-                    </h1>
+                    <h1 className="page-title">{title}</h1>
                     {description && (
                         <p className="text-sm leading-relaxed text-muted-foreground">
                             {description}
@@ -86,7 +84,7 @@ export function OperationForm({
             onSuccess={() => setKey(crypto.randomUUID())}
             onBefore={() => !confirmation || window.confirm(confirmation)}
             options={{ preserveScroll: true }}
-            className="space-y-4 rounded-lg border bg-card p-4 sm:p-6"
+            className="space-y-4 workspace-panel p-4 sm:p-6"
         >
             {({ errors, processing }) => (
                 <>
@@ -144,8 +142,8 @@ export function InventoryTable({
 
     return (
         <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-                <thead className="border-b bg-muted/50">
+            <table className="data-table">
+                <thead>
                     <tr>
                         {headings.map((label) => (
                             <th

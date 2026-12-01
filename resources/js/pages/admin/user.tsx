@@ -57,11 +57,11 @@ export default function User({ account, can, roles }: Props) {
     }
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title={title} />
             <header className="flex items-start justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-semibold">{title}</h1>
+                    <h1 className="page-title">{title}</h1>
                     <p className="text-sm text-muted-foreground">
                         {account.email} ·{' '}
                         <span className="capitalize">{account.status}</span>
@@ -71,7 +71,7 @@ export default function User({ account, can, roles }: Props) {
             </header>
             <form
                 onSubmit={saveUser}
-                className="overflow-hidden rounded-lg border bg-card"
+                className="overflow-hidden workspace-panel"
             >
                 <div className="grid divide-y lg:grid-cols-[3fr_2fr] lg:divide-x lg:divide-y-0">
                     <section
@@ -199,7 +199,7 @@ export default function User({ account, can, roles }: Props) {
                 )}
             </section>
             {(can.status || (can.reset && account.status !== 'inactive')) && (
-                <section className="space-y-4 rounded-lg border bg-card p-4 sm:p-6">
+                <section className="space-y-4 workspace-panel p-4 sm:p-6">
                     <h2 className="font-semibold">Account management</h2>
                     <div className="flex flex-wrap items-start gap-3">
                         {can.status && (

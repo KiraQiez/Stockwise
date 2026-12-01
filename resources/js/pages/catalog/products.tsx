@@ -52,10 +52,10 @@ export default function Products({
     const showActions = canUpdate || canArchive;
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title="Catalog" />
             <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-semibold">Catalog</h1>
+                <h1 className="page-title">Catalog</h1>
                 {canCreate && (
                     <Button asChild>
                         <Link href={create()}>Create product</Link>
@@ -97,15 +97,15 @@ export default function Products({
                     ]}
                 />
             </TableFilters>
-            <div className="overflow-hidden rounded-lg border bg-card">
+            <div className="overflow-hidden workspace-panel">
                 {products.data.length === 0 ? (
                     <p className="p-4 text-sm text-muted-foreground">
                         No products match these filters.
                     </p>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b bg-muted/50">
+                        <table className="data-table">
+                            <thead>
                                 <tr>
                                     {columns.map((column) => (
                                         <SortHeader

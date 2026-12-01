@@ -11,17 +11,17 @@ export default function CreateUser({ roles }: { roles: RoleOption[] }) {
     const hasRoles = roles.length > 0;
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title="Create user" />
             <header className="flex flex-wrap items-start justify-between gap-4">
-                <h1 className="text-2xl font-semibold">Create user</h1>
+                <h1 className="page-title">Create user</h1>
                 <BackButton href={index()} />
             </header>
 
             <Form
                 {...store.form()}
                 disableWhileProcessing
-                className="overflow-hidden rounded-lg border bg-card"
+                className="overflow-hidden workspace-panel"
             >
                 {({ errors, processing }) => (
                     <>

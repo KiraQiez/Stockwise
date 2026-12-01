@@ -86,15 +86,15 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                     }))}
                 />
             </TableFilters>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden workspace-panel">
                 {users.data.length === 0 ? (
                     <p className="p-3 text-sm text-muted-foreground">
                         No users match these filters.
                     </p>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b bg-muted/50">
+                        <table className="data-table">
+                            <thead>
                                 <tr>
                                     {columns.map((column) => (
                                         <SortHeader

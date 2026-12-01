@@ -55,7 +55,7 @@ export default function TransferDetail({
             title={`Transfer #${transfer.id}`}
             action={<BackButton href={index()} />}
         >
-            <section className="overflow-hidden rounded-lg border bg-card">
+            <section className="overflow-hidden workspace-panel">
                 <dl className="grid gap-4 border-b p-4 sm:grid-cols-3">
                     <div>
                         <dt className="text-sm text-muted-foreground">
