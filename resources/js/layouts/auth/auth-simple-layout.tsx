@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -7,25 +8,33 @@ export default function AuthSimpleLayout({
     children,
     title,
     description,
-}: AuthLayoutProps) {
+    wide = false,
+}: AuthLayoutProps & { wide?: boolean }) {
     return (
-        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
-            <div className="w-full max-w-sm">
+        <div className="flex min-h-svh flex-col items-center justify-center bg-background px-4 py-6 sm:p-10">
+            <div
+                className={cn(
+                    'w-full rounded-2xl border bg-card p-5 shadow-sm sm:p-8',
+                    wide ? 'max-w-4xl' : 'max-w-md',
+                )}
+            >
                 <div className="flex flex-col gap-8">
-                    <div className="flex flex-col items-center gap-4">
+                    <div className="flex flex-col items-start gap-4">
                         <Link
                             href={home()}
-                            className="flex flex-col items-center gap-2 font-medium"
+                            className="inline-flex items-center gap-2 font-semibold"
                         >
                             <div className="mb-1 flex items-center justify-center">
                                 <AppLogoIcon className="size-11" />
                             </div>
-                            <span className="sr-only">StockWise home</span>
+                            <span className="text-lg tracking-tight">
+                                StockWise
+                            </span>
                         </Link>
 
-                        <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
-                            <p className="text-center text-sm text-muted-foreground">
+                        <div className="space-y-2">
+                            <h1 className="page-title">{title}</h1>
+                            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
                                 {description}
                             </p>
                         </div>

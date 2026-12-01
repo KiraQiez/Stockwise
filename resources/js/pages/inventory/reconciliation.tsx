@@ -64,14 +64,14 @@ export default function Reconciliation({
             action={<BackButton href={index()} />}
             description="Check whether current stock balances agree with the ledger, open reservations, and transfers still in transit. Open the ledger for a flagged item to investigate where the numbers diverged."
         >
-            <section className="overflow-hidden rounded-lg border bg-card">
+            <section className="table-surface">
                 <header className="flex items-start gap-3 p-4 sm:p-5">
                     <CheckIcon
                         aria-hidden="true"
                         className={
                             hasDiscrepancies
-                                ? 'mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-300'
-                                : 'mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400'
+                                ? 'mt-0.5 size-5 shrink-0 text-warning'
+                                : 'mt-0.5 size-5 shrink-0 text-success'
                         }
                     />
                     <div className="space-y-1">
@@ -139,7 +139,7 @@ export default function Reconciliation({
                     </InventoryTable>
                 )}
             </section>
-            <section className="overflow-hidden rounded-lg border bg-card">
+            <section className="table-surface">
                 <header className="space-y-1 border-b p-4 sm:p-5">
                     <h2 className="font-semibold">Low-stock thresholds</h2>
                     <p className="text-sm text-muted-foreground">
@@ -223,7 +223,7 @@ export default function Reconciliation({
                                     variant="outline"
                                     className={
                                         row.is_low
-                                            ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                                            ? 'border-transparent bg-warning-surface text-warning'
                                             : undefined
                                     }
                                 >

@@ -51,15 +51,15 @@ export default function Roles({
                     placeholder="Name or description"
                 />
             </TableFilters>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="table-surface">
                 {roles.data.length === 0 ? (
                     <p className="p-3 text-sm text-muted-foreground">
                         No roles match these filters.
                     </p>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b bg-muted/50">
+                        <table className="data-table">
+                            <thead className="border-b">
                                 <tr>
                                     {columns.map((column) => (
                                         <SortHeader

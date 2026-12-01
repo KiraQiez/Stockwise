@@ -17,20 +17,20 @@ export default function AccessLayout({ children }: { children: ReactNode }) {
     ].filter(({ visible }) => visible);
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title={title} />
             <header className="space-y-4">
-                <h1 className="text-2xl font-semibold">{title}</h1>
+                <h1 className="page-title">{title}</h1>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <nav
                         aria-label="Access and permission"
-                        className="rounded-md border bg-muted/60 p-1"
+                        className="rounded-lg border bg-muted/70 p-1"
                     >
                         <div className="relative flex">
                             <span
                                 aria-hidden="true"
                                 className={cn(
-                                    'pointer-events-none absolute inset-y-0 left-0 rounded-sm bg-primary motion-safe:transition-transform motion-safe:duration-200',
+                                    'pointer-events-none absolute inset-y-0 left-0 rounded-md bg-primary motion-safe:transition-transform motion-safe:duration-200',
                                     sections.length === 2 ? 'w-1/2' : 'w-full',
                                     sections.length === 2 &&
                                         section === 'Roles' &&
@@ -45,7 +45,7 @@ export default function AccessLayout({ children }: { children: ReactNode }) {
                                         section === label ? 'page' : undefined
                                     }
                                     className={cn(
-                                        'relative inline-flex h-8 w-18 items-center justify-center rounded-sm text-sm font-medium focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:transition-colors',
+                                        'relative inline-flex h-8 w-18 items-center justify-center rounded-md text-sm font-medium focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:transition-colors',
                                         section === label
                                             ? 'text-primary-foreground'
                                             : 'text-muted-foreground hover:text-foreground',

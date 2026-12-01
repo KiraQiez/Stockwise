@@ -15,6 +15,7 @@ import type {
     RoleOption,
     Sorting,
 } from '@/features/identity/admin-controls';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -86,15 +87,15 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                     }))}
                 />
             </TableFilters>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="table-surface">
                 {users.data.length === 0 ? (
                     <p className="p-3 text-sm text-muted-foreground">
                         No users match these filters.
                     </p>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b bg-muted/50">
+                        <table className="data-table">
+                            <thead className="border-b">
                                 <tr>
                                     {columns.map((column) => (
                                         <SortHeader
@@ -128,7 +129,15 @@ export default function Users({ users, roles, filters, sorting }: Props) {
                                         <td className="p-3">{user.username}</td>
                                         <td className="p-3">{user.email}</td>
                                         <td className="p-3 capitalize">
-                                            {user.status}
+                                            <Badge
+                                                variant={
+                                                    user.status === 'active'
+                                                        ? 'success'
+                                                        : 'secondary'
+                                                }
+                                            >
+                                                {user.status}
+                                            </Badge>
                                         </td>
                                         <td className="p-3">
                                             {user.roles
@@ -151,7 +160,7 @@ export default function Users({ users, roles, filters, sorting }: Props) {
 }
 
 const userActionClassName =
-    'bg-transparent text-muted-foreground shadow-none hover:bg-slate-100/70 dark:hover:bg-slate-800/55 active:bg-slate-200/70 data-[state=open]:bg-slate-100/70 dark:active:bg-slate-800/80 dark:data-[state=open]:bg-slate-800/55';
+    'border-border bg-card text-muted-foreground shadow-none hover:bg-accent data-[state=open]:bg-accent';
 
 function UserActions({ user }: { user: ListedUser }) {
     return (
@@ -160,7 +169,7 @@ function UserActions({ user }: { user: ListedUser }) {
                 <Button
                     variant="outline"
                     size="sm"
-                    className={`${userActionClassName} hover:text-slate-900 dark:hover:text-slate-100`}
+                    className={`${userActionClassName} hover:text-accent-foreground`}
                     asChild
                 >
                     <Link
@@ -179,7 +188,7 @@ function UserActions({ user }: { user: ListedUser }) {
                             type="button"
                             variant="outline"
                             size="sm"
-                            className={`${userActionClassName} hover:text-red-700 dark:hover:text-red-400`}
+                            className={`${userActionClassName} hover:text-danger`}
                             aria-label={`Delete ${user.name}`}
                         >
                             <Trash2 aria-hidden="true" />

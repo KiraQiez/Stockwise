@@ -48,7 +48,7 @@ function LedgerDateFilters({ filters }: { filters: LedgerFilters }) {
     return (
         <Form
             {...history.form()}
-            className="space-y-3 rounded-lg border bg-card p-4 sm:p-5"
+            className="space-y-3 rounded-xl border bg-card p-4 shadow-xs"
         >
             {({ errors, processing, clearErrors }) => (
                 <>
@@ -176,7 +176,7 @@ export default function History({
                 ])}
                 filters={filters}
             />
-            <div className="overflow-hidden rounded-lg border bg-card">
+            <div className="table-surface">
                 <InventoryTable
                     headings={[
                         'Date',

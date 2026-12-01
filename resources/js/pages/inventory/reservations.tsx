@@ -48,7 +48,7 @@ export default function Reservations({
                 </div>
             }
         >
-            <section className="overflow-hidden rounded-lg border bg-card">
+            <section className="table-surface">
                 <header className="space-y-1 border-b px-4 py-4 sm:px-5">
                     <h2 className="font-semibold">Reservation activity</h2>
                     <p className="text-sm text-muted-foreground">

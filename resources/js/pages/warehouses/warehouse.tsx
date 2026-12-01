@@ -86,10 +86,10 @@ function WarehouseEditor({
     const previewLocations = locations?.data ?? drafts;
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="workspace-page">
             <Head title={title} />
             <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-semibold">{title}</h1>
+                <h1 className="page-title">{title}</h1>
                 <BackButton href={index()} />
             </header>
             <Form
@@ -473,11 +473,11 @@ function LocationsPanel({
                         onClose={() => setEditor(null)}
                     />
                 )}
-            <div className="overflow-hidden rounded-lg border bg-card">
+            <div className="table-surface">
                 {locations.data.length ? (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b bg-muted/50">
+                        <table className="data-table">
+                            <thead className="border-b">
                                 <tr>
                                     <th scope="col" className="p-3">
                                         Code
