@@ -25,18 +25,18 @@ import { index as warehouses } from '@/routes/warehouses';
 import type { NavItem } from '@/types';
 
 function useInventoryNavigation(): NavItem[] {
+    const { component } = usePage();
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
     return [
         {
             title: 'Balances',
             href: inventory(),
-            isActive: [
-                inventory(),
-                posting(),
-                reconciliation(),
-                reservations(),
-            ].some((route) => isCurrentUrl(route)),
+            isActive:
+                component === 'inventory/capacities' ||
+                [inventory(), posting(), reconciliation(), reservations()].some(
+                    (route) => isCurrentUrl(route),
+                ),
         },
         {
             title: 'Transfers',

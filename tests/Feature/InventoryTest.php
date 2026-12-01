@@ -210,9 +210,40 @@ test('warehouse balances average product capacity percentages across physical lo
         ->where('warehouses.data.1.capacity_percentage', null));
     $this->get(route('inventory.index', ['warehouse' => $warehouse->id, 'search' => $cartons->sku]))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('warehouse.id', $warehouse->id)
-            ->has('balances.data', 2)
-            ->where('balances.data.0.warehouse_on_hand', '20.000000')
-            ->where('balances.data.0.capacity_percentage', '50.0'));
+            ->has('balances.data', 1)
+            ->where('balances.data.0.on_hand', '20.000000')
+            ->where('balances.data.0.capacity_percentage', '50.0')
+            ->has('balances.data.0.locations', 2));
+});
+
+test('warehouse capacity editing lists active products and saves changes atomically', function () {
+    [$manager, $product, $source, $destination] = stockFixture();
+    $warehouse = $source->warehouse;
+    $unstocked = Product::factory()->create();
+    $archived = Product::factory()->create(['archived_at' => now()]);
+    $edit = route('inventory.balances.edit', $warehouse);
+    $update = route('inventory.balances.update', $warehouse);
+    $reader = User::factory()->create()->assignRole('Warehouse Staff');
+
+    $this->actingAs($reader)->get($edit)->assertForbidden();
+    $this->patch($update, ['capacities' => [$product->id => '50']])->assertForbidden();
+    $this->actingAs($manager)->get($edit)->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('inventory/capacities')->has('products.data', 2));
+
+    $this->patch($update, ['capacities' => [$product->id => '50', $unstocked->id => '10.5']])
+        ->assertSessionHasErrors('capacities.'.$unstocked->id);
+    $this->assertDatabaseCount('stock_capacities', 0);
+    $this->patch($update, ['capacities' => [$archived->id => '100']])->assertSessionHasErrors('capacities.'.$archived->id);
+    $this->from($edit)->patch($update, ['capacities' => [$product->id => '50', $unstocked->id => '10']])->assertRedirect($edit);
+    $this->assertDatabaseHas('stock_capacities', ['product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'maximum' => '50']);
+    $this->assertDatabaseMissing('stock_capacities', ['warehouse_id' => $destination->warehouse_id]);
+    $this->get(route('inventory.index', ['warehouse' => $warehouse->id, 'search' => $unstocked->sku]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('balances.data.0.id', $unstocked->id)
+            ->where('balances.data.0.capacity_percentage', '0.0')
+            ->has('balances.data.0.locations', 0));
+    $this->patch($update, ['capacities' => [$product->id => null]])->assertSessionHasNoErrors();
+    $this->assertDatabaseMissing('stock_capacities', ['product_id' => $product->id]);
 });
 
 test('inventory screens and writes honor capabilities and expose reconciliation and movement history', function () {

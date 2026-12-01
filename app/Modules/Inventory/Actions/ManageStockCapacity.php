@@ -61,6 +61,39 @@ final class ManageStockCapacity implements ProductStockCapacity
         }
     }
 
+    /** @param array<array-key, string|null> $limits */
+    public function configureWarehouse(User $actor, Warehouse $warehouse, array $limits): void
+    {
+        DB::transaction(function () use ($actor, $warehouse, $limits): void {
+            Gate::forUser($actor)->authorize(Capability::ManageStockThresholds->value);
+            $maximums = [];
+            foreach ($limits as $id => $value) {
+                $field = "capacities.{$id}";
+                $productId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if ($productId === false) {
+                    throw ValidationException::withMessages([$field => 'Select an active product.']);
+                }
+
+                $maximums[$productId] = $value === null ? null : $this->normalize($value, $field);
+            }
+
+            $products = Product::query()->with('unit')->whereKey(array_keys($maximums))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if (! Warehouse::query()->lockForUpdate()->findOrFail($warehouse->id)->isActive()) {
+                throw ValidationException::withMessages(['warehouse' => 'Select an active warehouse.']);
+            }
+
+            foreach ($maximums as $id => $maximum) {
+                $product = $products->get($id);
+                if (! $product?->isActive()) {
+                    throw ValidationException::withMessages(["capacities.{$id}" => 'Select an active product.']);
+                }
+
+                $this->saveLocked($actor, $product, $warehouse->id, $maximum, "capacities.{$id}");
+            }
+        }, attempts: 3);
+    }
+
     public function normalize(string $value, string $field = 'maximum'): string
     {
         try {

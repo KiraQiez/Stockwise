@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, Ellipsis } from 'lucide-react';
+import { Ellipsis, Eye, Pencil } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -23,21 +23,28 @@ import {
     reservations,
 } from '@/routes/inventory';
 
-type Balance = {
+import { edit } from '@/routes/inventory/balances';
+
+type LocationBalance = {
     id: number;
-    product_id: number;
     location_id: number;
-    sku: string;
-    product_name: string;
-    location_code: string;
-    unit_code: string;
-    maximum: string | null;
-    capacity_percentage: string | null;
-    warehouse_on_hand: string | null;
-    countable: boolean;
+    code: string;
     on_hand: string;
     reserved: string;
     available: string;
+};
+
+type Balance = {
+    id: number;
+    sku: string;
+    name: string;
+    unit_code: string;
+    maximum: string | null;
+    capacity_percentage: string | null;
+    on_hand: string;
+    reserved: string;
+    available: string;
+    locations: LocationBalance[];
 };
 
 type Warehouse = {
@@ -63,7 +70,7 @@ function CapacityBar({ percentage }: { percentage: string }) {
             </span>
             <div
                 role="progressbar"
-                aria-label="Warehouse capacity used"
+                aria-label="Capacity used"
                 aria-valuenow={fill}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -92,6 +99,7 @@ export default function Inventory({
     canDispatch,
     canAdjust,
     canCount,
+    canEditCapacity,
 }: {
     balances: Page<Balance> | null;
     warehouse: Warehouse | null;
@@ -101,6 +109,7 @@ export default function Inventory({
     canDispatch: boolean;
     canAdjust: boolean;
     canCount: boolean;
+    canEditCapacity: boolean;
 }) {
     return (
         <InventoryFrame
@@ -223,17 +232,40 @@ export default function Inventory({
                                     )}
                                 </td>
                                 <td>
-                                    <Button asChild variant="outline" size="sm">
-                                        <Link
-                                            href={index({
-                                                query: { warehouse: item.id },
-                                            })}
-                                            aria-label={`View ${item.name}`}
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
                                         >
-                                            View{' '}
-                                            <ArrowRight aria-hidden="true" />
-                                        </Link>
-                                    </Button>
+                                            <Link
+                                                href={index({
+                                                    query: {
+                                                        warehouse: item.id,
+                                                    },
+                                                })}
+                                                aria-label={`View ${item.name}`}
+                                            >
+                                                <Eye aria-hidden="true" /> View
+                                            </Link>
+                                        </Button>
+                                        {canEditCapacity &&
+                                            !item.archived_at && (
+                                                <Button
+                                                    asChild
+                                                    variant="outline"
+                                                    size="sm"
+                                                >
+                                                    <Link
+                                                        href={edit(item.id)}
+                                                        aria-label={`Edit ${item.name}`}
+                                                    >
+                                                        <Pencil aria-hidden="true" />{' '}
+                                                        Edit
+                                                    </Link>
+                                                </Button>
+                                            )}
+                                    </div>
                                 </td>
                             </tr>
                         ))}
@@ -246,104 +278,138 @@ export default function Inventory({
                     <InventoryTable
                         headings={[
                             'Product',
-                            'Location',
-                            'On hand',
+                            'Current stock',
+                            'Max capacity',
+                            'Capacity used',
                             'Reserved',
                             'Available',
-                            'Product capacity',
-                            'Actions',
+                            'Locations',
                         ]}
                         empty={
-                            balances.data.length === 0
+                            !balances.data.length
                                 ? 'No stock balances match these filters.'
                                 : undefined
                         }
                     >
-                        {balances.data.map((balance) => (
-                            <tr key={balance.id}>
+                        {balances.data.map((product) => (
+                            <tr key={product.id}>
                                 <td>
-                                    <strong>{balance.sku}</strong>
-                                    <div className="text-muted-foreground">
-                                        {balance.product_name}
-                                    </div>
+                                    <p className="font-medium">
+                                        {product.name}
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        {product.sku}
+                                    </p>
                                 </td>
-                                <td className="whitespace-nowrap">
-                                    {balance.location_code}
+                                <td className="whitespace-nowrap tabular-nums">
+                                    {quantity(product.on_hand)}{' '}
+                                    {product.unit_code}
                                 </td>
-                                <td className="tabular-nums">
-                                    {quantity(balance.on_hand)}{' '}
-                                    {balance.unit_code}
-                                </td>
-                                <td className="tabular-nums">
-                                    {quantity(balance.reserved)}{' '}
-                                    {balance.unit_code}
-                                </td>
-                                <td className="tabular-nums">
-                                    {quantity(balance.available)}{' '}
-                                    {balance.unit_code}
+                                <td className="whitespace-nowrap tabular-nums">
+                                    {product.maximum === null
+                                        ? 'Not set'
+                                        : `${quantity(product.maximum)} ${product.unit_code}`}
                                 </td>
                                 <td>
-                                    {balance.capacity_percentage !== null &&
-                                    balance.maximum !== null &&
-                                    balance.warehouse_on_hand !== null ? (
-                                        <>
-                                            <CapacityBar
-                                                percentage={
-                                                    balance.capacity_percentage
-                                                }
-                                            />
-                                            <p className="mt-1 text-xs whitespace-nowrap text-muted-foreground">
-                                                {quantity(
-                                                    balance.warehouse_on_hand,
-                                                )}{' '}
-                                                / {quantity(balance.maximum)}{' '}
-                                                {balance.unit_code} in warehouse
-                                            </p>
-                                        </>
+                                    {product.capacity_percentage === null ? (
+                                        '—'
                                     ) : (
-                                        <span className="text-muted-foreground">
-                                            No maximum set
-                                        </span>
+                                        <CapacityBar
+                                            percentage={
+                                                product.capacity_percentage
+                                            }
+                                        />
                                     )}
                                 </td>
+                                <td className="whitespace-nowrap tabular-nums">
+                                    {quantity(product.reserved)}{' '}
+                                    {product.unit_code}
+                                </td>
+                                <td className="whitespace-nowrap tabular-nums">
+                                    {quantity(product.available)}{' '}
+                                    {product.unit_code}
+                                </td>
                                 <td>
-                                    <div className="flex gap-2">
-                                        <Button
-                                            asChild
-                                            variant="outline"
-                                            size="sm"
-                                        >
-                                            <Link
-                                                href={history({
-                                                    query: {
-                                                        product:
-                                                            balance.product_id,
-                                                        location:
-                                                            balance.location_id,
-                                                    },
-                                                })}
-                                            >
-                                                View ledger
-                                            </Link>
-                                        </Button>
-                                        {canCount && balance.countable && (
-                                            <Button
-                                                asChild
-                                                variant="outline"
-                                                size="sm"
-                                            >
-                                                <Link
-                                                    href={posting({
-                                                        query: {
-                                                            level: balance.id,
-                                                        },
-                                                    })}
-                                                >
-                                                    Count stock
-                                                </Link>
-                                            </Button>
-                                        )}
-                                    </div>
+                                    {product.locations.length ? (
+                                        <details className="min-w-28">
+                                            <summary className="cursor-pointer font-medium">
+                                                View locations
+                                            </summary>
+                                            <ul className="mt-2 space-y-2">
+                                                {product.locations.map(
+                                                    (location) => (
+                                                        <li
+                                                            key={location.id}
+                                                            className="space-y-2 rounded-md border p-2"
+                                                        >
+                                                            <p className="font-medium">
+                                                                {location.code}
+                                                            </p>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {quantity(
+                                                                    location.on_hand,
+                                                                )}{' '}
+                                                                {
+                                                                    product.unit_code
+                                                                }{' '}
+                                                                on hand ·{' '}
+                                                                {quantity(
+                                                                    location.available,
+                                                                )}{' '}
+                                                                available
+                                                            </p>
+                                                            <div className="flex flex-wrap gap-2">
+                                                                <Button
+                                                                    asChild
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                >
+                                                                    <Link
+                                                                        href={history(
+                                                                            {
+                                                                                query: {
+                                                                                    product:
+                                                                                        product.id,
+                                                                                    location:
+                                                                                        location.location_id,
+                                                                                },
+                                                                            },
+                                                                        )}
+                                                                    >
+                                                                        View
+                                                                        ledger
+                                                                    </Link>
+                                                                </Button>
+                                                                {canCount &&
+                                                                    !warehouse?.archived_at && (
+                                                                        <Button
+                                                                            asChild
+                                                                            variant="outline"
+                                                                            size="sm"
+                                                                        >
+                                                                            <Link
+                                                                                href={posting(
+                                                                                    {
+                                                                                        query: {
+                                                                                            level: location.id,
+                                                                                        },
+                                                                                    },
+                                                                                )}
+                                                                            >
+                                                                                Count
+                                                                                stock
+                                                                            </Link>
+                                                                        </Button>
+                                                                    )}
+                                                            </div>
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </details>
+                                    ) : (
+                                        '—'
+                                    )}
                                 </td>
                             </tr>
                         ))}

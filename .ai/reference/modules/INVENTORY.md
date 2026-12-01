@@ -31,7 +31,7 @@ Post Stock records a stock date, defaulted from the business time zone configure
 
 Balances opens on the warehouse overview. Warehouse capacity is the arithmetic mean of each configured product’s on-hand quantity divided by its warehouse maximum. Each product contributes one percentage in its own base unit. Include reserved stock and sum across active physical locations. Exclude stock in transit and products without a maximum. Display percentages above 100% while capping the progress bar fill at 100%. Maximums guide stock planning and do not block posting.
 
-Set a positive maximum per product and warehouse during product registration or editing. Authorized staff can also update it alongside a physical count. The count and maximum update commit together, and a stale count changes neither.
+Open View on a warehouse to see one row per product with the current stock, maximum, fill percentage, and expandable location balances. Open Edit to set or clear maximums for active products in that warehouse, including products without stock. The warehouse editor uses the inventory threshold management permission. You can also set a positive maximum per product and warehouse during product registration or editing. Authorized staff can also update it alongside a physical count. The count and maximum update commit together, and a stale count changes neither.
 
 For reconciliation, compare on-hand to the sum of physical movement deltas, reserved to both reserved movement deltas and open reservations, and transit to transfer quantities outstanding. Review discrepancies with their operation and source references before posting a correction.
 

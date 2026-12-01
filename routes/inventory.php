@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'account.active'])->prefix('inventory')->name('inventory.')->group(function (): void {
     Route::get('/', [InventoryController::class, 'index'])->name('index');
+    Route::get('balances/{warehouse}/edit', [InventoryController::class, 'editCapacities'])->whereNumber('warehouse')->name('balances.edit');
+    Route::patch('balances/{warehouse}', [InventoryController::class, 'updateCapacities'])->whereNumber('warehouse')->name('balances.update');
     Route::get('post', [InventoryController::class, 'posting'])->name('posting');
     Route::post('post', [InventoryController::class, 'store'])->name('store');
     Route::get('history', [InventoryController::class, 'history'])->name('history');

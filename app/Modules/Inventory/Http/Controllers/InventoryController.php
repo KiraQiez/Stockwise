@@ -6,6 +6,7 @@ use App\Concerns\ResolvesPerPage;
 use App\Modules\Identity\Capability;
 use App\Modules\Inventory\Actions\ManageReservations;
 use App\Modules\Inventory\Actions\ManageStock;
+use App\Modules\Inventory\Actions\ManageStockCapacity;
 use App\Modules\Inventory\Queries\InventoryOptions;
 use App\Modules\Inventory\Queries\ReconcileInventory;
 use App\Modules\Inventory\Queries\WarehouseBalances;
@@ -37,14 +38,42 @@ class InventoryController
         return Inertia::render('inventory/index', [
             'warehouse' => $warehouse?->only(['id', 'code', 'name', 'archived_at']),
             'warehouses' => $warehouse ? null : $stock->overview($search, $perPage),
-            'balances' => $warehouse ? $stock->details($warehouse, $search, $perPage) : null,
+            'balances' => $warehouse ? $stock->products($warehouse, $search, $perPage) : null,
             'filters' => $filters,
             'canPost' => $request->user()->canAny([Capability::ReceiveStock->value, Capability::DispatchStock->value, Capability::AdjustStock->value]),
             'canReceive' => $request->user()->can(Capability::ReceiveStock->value),
             'canDispatch' => $request->user()->can(Capability::DispatchStock->value),
             'canAdjust' => $request->user()->can(Capability::AdjustStock->value),
+            'canEditCapacity' => $request->user()->can(Capability::ManageStockThresholds->value),
             'canCount' => $request->user()->can(Capability::ReconcileStock->value),
         ]);
+    }
+
+    public function editCapacities(Request $request, Warehouse $warehouse, WarehouseBalances $stock): Response
+    {
+        Gate::authorize(Capability::ViewInventory->value);
+        Gate::authorize(Capability::ManageStockThresholds->value);
+        abort_unless($warehouse->isActive(), 404);
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
+
+        return Inertia::render('inventory/capacities', [
+            'warehouse' => $warehouse->only(['id', 'code', 'name']),
+            'products' => $stock->products($warehouse, $filters['search'] ?? null, $this->perPage($request), editing: true),
+            'filters' => $filters,
+        ]);
+    }
+
+    public function updateCapacities(Request $request, Warehouse $warehouse, ManageStockCapacity $capacity): RedirectResponse
+    {
+        Gate::authorize(Capability::ViewInventory->value);
+        Gate::authorize(Capability::ManageStockThresholds->value);
+        $data = $request->validate([
+            'capacities' => ['required', 'array', 'max:100'],
+            'capacities.*' => ['nullable', 'string', 'max:22'],
+        ]);
+        $capacity->configureWarehouse($request->user(), $warehouse, $data['capacities']);
+
+        return back();
     }
 
     public function posting(Request $request, InventoryOptions $options): Response
