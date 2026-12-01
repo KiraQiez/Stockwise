@@ -18,14 +18,14 @@ export function BackButton({ href, ...props }: BackButtonProps) {
 
     if (href) {
         return (
-            <Button asChild variant="outline">
+            <Button asChild variant="white">
                 <Link href={href}>{content}</Link>
             </Button>
         );
     }
 
     return (
-        <Button type="button" {...props} variant="outline">
+        <Button type="button" {...props} variant="white">
             {content}
         </Button>
     );

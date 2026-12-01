@@ -16,6 +16,8 @@ import {
 } from '@/features/master-data/record-controls';
 import { archive, create, image, index, show } from '@/routes/catalog/products';
 
+import { index as references } from '@/routes/catalog/references';
+
 type Product = {
     id: number;
     sku: string;
@@ -53,14 +55,19 @@ export default function Products({
 
     return (
         <div className="workspace-page">
-            <Head title="Catalog" />
+            <Head title="Products" />
             <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="page-title">Catalog</h1>
-                {canCreate && (
-                    <Button asChild>
-                        <Link href={create()}>Create product</Link>
+                <h1 className="page-title">Products</h1>
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="white" asChild>
+                        <Link href={references()}>References</Link>
                     </Button>
-                )}
+                    {canCreate && (
+                        <Button asChild>
+                            <Link href={create()}>Create product</Link>
+                        </Button>
+                    )}
+                </div>
             </header>
             <TableFilters
                 action={index.url()}
@@ -170,7 +177,7 @@ export default function Products({
                                                     <div className="flex items-center gap-2">
                                                         {canUpdate && (
                                                             <Button
-                                                                variant="outline"
+                                                                variant="row-action"
                                                                 size="sm"
                                                                 asChild
                                                             >

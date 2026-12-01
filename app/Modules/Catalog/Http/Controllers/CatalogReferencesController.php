@@ -90,6 +90,20 @@ class CatalogReferencesController
         return back();
     }
 
+    public function unarchiveCategory(Request $request, Category $category, ManageCatalog $catalog): RedirectResponse
+    {
+        $catalog->unarchiveReference($request->user(), $category);
+
+        return back();
+    }
+
+    public function unarchiveUnit(Request $request, UnitOfMeasure $unit, ManageCatalog $catalog): RedirectResponse
+    {
+        $catalog->unarchiveReference($request->user(), $unit);
+
+        return back();
+    }
+
     /** @return array<string, mixed> */
     private function validateUnit(Request $request): array
     {

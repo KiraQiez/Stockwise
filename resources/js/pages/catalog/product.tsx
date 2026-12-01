@@ -19,7 +19,6 @@ import {
     store,
     update,
 } from '@/routes/catalog/products';
-import { index as references } from '@/routes/catalog/references';
 
 type Product = {
     id: number;
@@ -34,43 +33,10 @@ type Product = {
     imageVersion: string | null;
 };
 
-type WarehouseLimit = {
-    id: number;
-    code: string;
-    name: string;
-    maximum: string | null;
-};
-
-function WarehouseLimitField({
-    warehouse,
-    invalid,
-}: {
-    warehouse: WarehouseLimit;
-    invalid: boolean;
-}) {
-    const initial =
-        warehouse.maximum?.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1') ?? '';
-    const [value, setValue] = useState(initial);
-
-    return (
-        <Field
-            label={`${warehouse.code} · ${warehouse.name}`}
-            name={value === initial ? undefined : `capacities[${warehouse.id}]`}
-            inputMode="decimal"
-            maxLength={22}
-            placeholder="No maximum"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            aria-invalid={invalid}
-        />
-    );
-}
-
 export default function ProductEditor({
     product,
     categories,
     units,
-    warehouseLimits,
     canSave,
     canArchive,
 }: {
@@ -83,7 +49,6 @@ export default function ProductEditor({
         precision: number;
         archived_at: string | null;
     }[];
-    warehouseLimits: WarehouseLimit[];
     canSave: boolean;
     canArchive: boolean;
 }) {
@@ -138,14 +103,6 @@ export default function ProductEditor({
                 </div>
                 <BackButton href={index()} />
             </header>
-            {!hasReferences && (
-                <p className="rounded-lg border bg-muted p-4 text-sm">
-                    Add a category and a base unit before creating a product.{' '}
-                    <Link href={references()} className="underline">
-                        Categories and units
-                    </Link>
-                </p>
-            )}
             <Form
                 key={product?.id ?? 'new'}
                 {...(product ? update.form(product.id) : store.form())}
@@ -318,35 +275,6 @@ export default function ProductEditor({
                                             JPG, PNG or WebP up to 2 MB.
                                         </p>
                                     </div>
-                                )}
-                                {warehouseLimits.length > 0 && (
-                                    <section className="space-y-4 border-t pt-5">
-                                        <div className="space-y-1">
-                                            <h2 className="font-semibold">
-                                                Warehouse maximums
-                                            </h2>
-                                            <p className="text-sm text-muted-foreground">
-                                                Set an optional maximum in the
-                                                product’s base unit for each
-                                                warehouse.
-                                            </p>
-                                        </div>
-                                        <div className="grid gap-4 sm:grid-cols-2">
-                                            {warehouseLimits.map(
-                                                (warehouse) => (
-                                                    <WarehouseLimitField
-                                                        key={`${warehouse.id}:${warehouse.maximum}`}
-                                                        warehouse={warehouse}
-                                                        invalid={Boolean(
-                                                            errors[
-                                                                `capacities.${warehouse.id}`
-                                                            ],
-                                                        )}
-                                                    />
-                                                ),
-                                            )}
-                                        </div>
-                                    </section>
                                 )}
                             </section>
                             <section

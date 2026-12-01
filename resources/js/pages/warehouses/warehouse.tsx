@@ -214,7 +214,7 @@ function WarehouseEditor({
                                                 />
                                                 <Button
                                                     type="button"
-                                                    variant="outline"
+                                                    variant="destructive-outline"
                                                     size="icon"
                                                     aria-label={`Remove location ${position + 1}`}
                                                     onClick={() =>
@@ -524,7 +524,7 @@ function LocationsPanel({
                                                     <div className="flex gap-2">
                                                         <Button
                                                             type="button"
-                                                            variant="outline"
+                                                            variant="row-action"
                                                             size="sm"
                                                             aria-label={`Edit ${location.name}`}
                                                             onClick={() =>

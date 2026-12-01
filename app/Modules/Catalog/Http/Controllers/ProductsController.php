@@ -112,9 +112,6 @@ class ProductsController
                 ->where(fn ($query) => $query->whereNull('archived_at')->orWhere('id', $product?->unit_of_measure_id))
                 ->orderBy('code')->get(['id', 'code', 'name', 'precision', 'archived_at']),
             'canSave' => $canSave,
-            'warehouseLimits' => $canSave && $request->user()->can(Capability::ViewWarehouses->value)
-                ? $this->capacity->warehouses($product)
-                : [],
             'canArchive' => $product?->isActive() && $request->user()->can(Capability::ArchiveProducts->value),
         ]);
     }

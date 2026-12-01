@@ -282,7 +282,7 @@ function PermissionSwitch({
             />
             <span
                 aria-hidden="true"
-                className="relative h-6 w-11 shrink-0 rounded-full border border-muted-foreground bg-muted peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-4.5 after:rounded-full after:bg-muted-foreground after:content-[''] peer-checked:after:translate-x-5 peer-checked:after:bg-primary-foreground"
+                className="relative h-6 w-11 shrink-0 rounded-md border border-input bg-muted peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-4.5 after:rounded-sm after:bg-muted-foreground after:content-[''] peer-checked:after:translate-x-5 peer-checked:after:bg-primary-foreground"
             />
             <span
                 aria-hidden="true"

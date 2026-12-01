@@ -19,8 +19,8 @@ export function RecordStatus({ archived }: { archived: boolean }) {
         <span
             className={
                 archived
-                    ? 'inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground'
-                    : 'inline-flex rounded-full bg-success-surface px-2.5 py-0.5 text-xs font-medium text-success'
+                    ? 'inline-flex rounded-sm bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground'
+                    : 'inline-flex rounded-sm bg-success-surface px-2.5 py-0.5 text-xs font-medium text-success'
             }
         >
             {archived ? 'Archived' : 'Active'}
@@ -79,9 +79,8 @@ export function RecordArchiveButton({
             <DialogTrigger asChild>
                 <Button
                     type="button"
-                    variant="outline"
+                    variant="destructive-outline"
                     size="sm"
-                    className="hover:text-destructive"
                     aria-label={`${verb} ${name}`}
                 >
                     <Icon aria-hidden="true" />

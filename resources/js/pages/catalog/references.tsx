@@ -1,6 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import { Pencil, Plus } from 'lucide-react';
+import { Form, Head } from '@inertiajs/react';
+import { ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { SectionSelector } from '@/components/section-selector';
+import { index as products } from '@/routes/catalog/products';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,12 +26,14 @@ import {
 } from '@/features/master-data/record-controls';
 import {
     archive as archiveCategory,
+    unarchive as unarchiveCategory,
     store as storeCategory,
     update as updateCategory,
 } from '@/routes/catalog/categories';
 import { index } from '@/routes/catalog/references';
 import {
     archive as archiveUnit,
+    unarchive as unarchiveUnit,
     store as storeUnit,
     update as updateUnit,
 } from '@/routes/catalog/units';
@@ -62,7 +66,7 @@ function ReferenceEditor({
             <DialogTrigger asChild>
                 <Button
                     type="button"
-                    variant={reference ? 'outline' : 'default'}
+                    variant={reference ? 'row-action' : 'default'}
                     size={reference ? 'sm' : 'default'}
                     aria-label={
                         reference ? `Edit ${reference.name}` : undefined
@@ -167,43 +171,31 @@ export default function References({
 
     return (
         <div className="workspace-page">
-            <Head title="Categories and units" />
-            <h1 className="page-title">Categories and units</h1>
+            <Head title="Categories & units" />
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="page-title">Categories &amp; units</h1>
+                <BackButton href={products()} />
+            </header>
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <nav
-                    aria-label="Catalog references"
-                    className="inline-flex rounded-md border bg-muted/60 p-1"
-                >
-                    <Button
-                        size="sm"
-                        variant={isUnit ? 'ghost' : 'default'}
-                        asChild
-                    >
-                        <Link
-                            href={index({ query: { status: filters.status } })}
-                            aria-current={!isUnit ? 'page' : undefined}
-                        >
-                            Categories
-                        </Link>
-                    </Button>
-                    <Button
-                        size="sm"
-                        variant={isUnit ? 'default' : 'ghost'}
-                        asChild
-                    >
-                        <Link
-                            href={index({
+                <SectionSelector
+                    label="Catalog references"
+                    section={isUnit ? 'Units' : 'Categories'}
+                    sections={[
+                        {
+                            label: 'Categories',
+                            href: index({ query: { status: filters.status } }),
+                        },
+                        {
+                            label: 'Units',
+                            href: index({
                                 query: {
                                     section: 'units',
                                     status: filters.status,
                                 },
-                            })}
-                            aria-current={isUnit ? 'page' : undefined}
-                        >
-                            Units
-                        </Link>
-                    </Button>
-                </nav>
+                            }),
+                        },
+                    ]}
+                />
                 {canCreate && <ReferenceEditor key={type} type={type} />}
             </div>
             <TableFilters
@@ -287,9 +279,37 @@ export default function References({
                                         {showActions && (
                                             <td className="p-3">
                                                 {reference.archived_at ? (
-                                                    <span className="text-muted-foreground">
-                                                        —
-                                                    </span>
+                                                    canArchive ? (
+                                                        <Form
+                                                            action={
+                                                                isUnit
+                                                                    ? unarchiveUnit(
+                                                                          reference.id,
+                                                                      )
+                                                                    : unarchiveCategory(
+                                                                          reference.id,
+                                                                      )
+                                                            }
+                                                            disableWhileProcessing
+                                                            options={{
+                                                                preserveScroll: true,
+                                                            }}
+                                                        >
+                                                            <Button
+                                                                type="submit"
+                                                                variant="row-action"
+                                                                size="sm"
+                                                                aria-label={`Unarchive ${reference.name}`}
+                                                            >
+                                                                <ArchiveRestore aria-hidden="true" />
+                                                                Unarchive
+                                                            </Button>
+                                                        </Form>
+                                                    ) : (
+                                                        <span className="text-muted-foreground">
+                                                            —
+                                                        </span>
+                                                    )
                                                 ) : (
                                                     <div className="flex items-center gap-2">
                                                         {canUpdate && (

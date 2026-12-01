@@ -15,8 +15,10 @@ Route::middleware(['auth', 'account.active'])->prefix('catalog')->name('catalog.
     Route::get('references', [CatalogReferencesController::class, 'index'])->name('references.index');
     Route::post('categories', [CatalogReferencesController::class, 'storeCategory'])->name('categories.store');
     Route::patch('categories/{category}', [CatalogReferencesController::class, 'updateCategory'])->name('categories.update');
+    Route::patch('categories/{category}/unarchive', [CatalogReferencesController::class, 'unarchiveCategory'])->name('categories.unarchive');
     Route::patch('categories/{category}/archive', [CatalogReferencesController::class, 'archiveCategory'])->name('categories.archive');
     Route::post('units', [CatalogReferencesController::class, 'storeUnit'])->name('units.store');
     Route::patch('units/{unit}', [CatalogReferencesController::class, 'updateUnit'])->name('units.update');
+    Route::patch('units/{unit}/unarchive', [CatalogReferencesController::class, 'unarchiveUnit'])->name('units.unarchive');
     Route::patch('units/{unit}/archive', [CatalogReferencesController::class, 'archiveUnit'])->name('units.archive');
 });

@@ -188,8 +188,9 @@ export function DatePicker({
                 aria-expanded={open}
                 aria-controls={open ? panelId : undefined}
                 className={cn(
-                    'h-10 w-full justify-between gap-2 px-3 font-normal has-[>svg]:px-3',
-                    !value && 'text-muted-foreground',
+                    'h-10 w-full justify-between gap-2 border-input bg-field px-3 font-normal hover:bg-muted focus-visible:outline-1 has-[>svg]:px-3',
+                    !value &&
+                        'text-muted-foreground dark:text-muted-foreground',
                 )}
                 onClick={() => (open ? closeCalendar() : openCalendar())}
             >

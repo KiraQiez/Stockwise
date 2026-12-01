@@ -4,7 +4,6 @@ import {
     LayoutGrid,
     Package,
     ShieldCheck,
-    Tags,
     Warehouse,
 } from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -61,13 +60,9 @@ export function useApplicationNavigation(
             title: 'Products',
             href: products(),
             icon: Package,
-            isActive: isCurrentOrParentUrl(products()),
-        });
-        catalog.push({
-            title: 'Categories and units',
-            href: references(),
-            icon: Tags,
-            isActive: isCurrentOrParentUrl(references()),
+            isActive:
+                isCurrentOrParentUrl(products()) ||
+                isCurrentOrParentUrl(references()),
         });
     }
 

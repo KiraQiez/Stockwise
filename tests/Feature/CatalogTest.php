@@ -98,6 +98,25 @@ test('catalog archives references while keeping existing product assignments', f
         ->has('categories', 2)->has('units', 2));
 });
 
+test('catalog restores archived references only for authorized users and audits once', function () {
+    $category = Category::factory()->create(['archived_at' => now()]);
+    $unit = UnitOfMeasure::factory()->create(['archived_at' => now()]);
+    $reader = User::factory()->create()->assignRole('Warehouse Staff');
+    $admin = User::factory()->create()->assignRole('Administrator');
+
+    $this->actingAs($reader)->patch(route('catalog.categories.unarchive', $category))->assertForbidden();
+    $this->patch(route('catalog.units.unarchive', $unit))->assertForbidden();
+
+    $this->actingAs($admin)->patch(route('catalog.categories.unarchive', $category))->assertSessionHasNoErrors();
+    $this->patch(route('catalog.units.unarchive', $unit))->assertSessionHasNoErrors();
+    $this->patch(route('catalog.units.unarchive', $unit))->assertSessionHasNoErrors();
+
+    expect($category->refresh()->archived_at)->toBeNull()
+        ->and($unit->refresh()->archived_at)->toBeNull();
+    $this->assertDatabaseHas('audit_records', ['action' => 'category.unarchived', 'subject_id' => $category->id, 'actor_id' => $admin->id]);
+    expect(DB::table('audit_records')->where(['action' => 'unit_of_measure.unarchived', 'subject_id' => $unit->id])->count())->toBe(1);
+});
+
 test('catalog reserves archived SKUs and validates monetary precision', function () {
     $product = Product::factory()->create();
     $input = ['sku' => ' '.strtolower($product->sku).' ', 'name' => 'Duplicate', 'category_id' => $product->category_id, 'unit_of_measure_id' => $product->unit_of_measure_id];
@@ -143,7 +162,7 @@ test('product registration and editing save optional warehouse maximums using th
     $product = Product::query()->where('sku', 'CAPACITY-SKU')->sole();
     $keys = ['product_id' => $product->id, 'warehouse_id' => $warehouse->id];
     $this->get(route('catalog.products.show', $product))->assertInertia(fn (Assert $page) => $page
-        ->where('warehouseLimits.0.id', $warehouse->id)->where('warehouseLimits.0.maximum', '25.000000'));
+        ->missing('warehouseLimits'));
     $this->patch(route('catalog.products.update', $product), $input)->assertSessionHasNoErrors();
     $this->assertDatabaseHas('stock_capacities', $keys + ['maximum' => '25']);
     $this->patch(route('catalog.products.update', $product), [...$input, 'capacities' => [$warehouse->id => null]])

@@ -167,7 +167,7 @@ export default function CreateTransfer({
                             />
                             <Button
                                 type="button"
-                                variant="outline"
+                                variant="destructive-outline"
                                 aria-label={`Remove product ${index + 1}`}
                                 disabled={lines.length === 1}
                                 onClick={() =>

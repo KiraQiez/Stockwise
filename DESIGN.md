@@ -1,6 +1,6 @@
 # StockWise design
 
-StockWise adapts Koppiku Backoffice’s dark navigation, Outfit typography, and light slate workspace. Blue is the action and selection color. The transparent StockWise box is the app mark. [Koppiku Backoffice design guide](https://github.com/Koppiku/koppiku-v2-backend/blob/5e043142b8f98fe07f2947cbc165947d96de3ad7/.ai/rules/design.md)
+StockWise adapts Koppiku Backoffice’s dark navigation, Outfit typography, and light slate workspace. Blue is the action and selection color. The StockWise mark is a blue parcel with a light packing stripe on a transparent background. [Koppiku Backoffice design guide](https://github.com/Koppiku/koppiku-v2-backend/blob/5e043142b8f98fe07f2947cbc165947d96de3ad7/.ai/rules/design.md)
 
 ## Color
 
@@ -19,7 +19,7 @@ Use blue for primary actions, current navigation, focus, and capacity progress. 
 
 ## Workspace
 
-Use Outfit at weights 400, 500, and 600, semibold page titles, and tabular figures for quantities and dates. Use the shared page gutters, rounded panels, and slate dividers. Keep page actions near the heading. Use compact filters with **Apply** and **Clear**, and keep wide tables scrollable within their own panel.
+Use Outfit at weights 400, 500, and 600, semibold page titles, and tabular figures for quantities and dates. Use the shared page gutters, 6 px control corners, and 8–12 px panel corners. Use light slate borders for filters and fields, with a visible blue focus indicator. Keep page actions near the heading. Use muted text, a soft slate fill, and a subtle border for row actions. On hover or keyboard focus, use the same neutral fill for Edit and Delete. Use black for Edit in light mode and near-white in dark mode. Use red text and icons for Delete and Archive. Use compact filters with **Apply** and **Clear**, and keep wide tables scrollable within their own panel.
 
 Keep the navy sidebar and header in both appearances. Use filled icons for active main navigation and highlight the current child in blue. Preserve the collapsible desktop rail, mobile drawer, and header search placeholder. Inventory navigation offers **Balances** and **Ledger**.
 

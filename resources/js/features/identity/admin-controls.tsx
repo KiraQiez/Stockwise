@@ -86,6 +86,10 @@ export function FilterSelect({
     compact?: boolean;
 }) {
     const id = useId();
+    const [selected, setSelected] = useState(
+        props.defaultValue ?? (allLabel ? allOption : undefined),
+    );
+    const current = props.value ?? selected;
 
     return (
         <div
@@ -103,15 +107,18 @@ export function FilterSelect({
             </Label>
             <Select
                 {...props}
-                defaultValue={
-                    props.defaultValue ?? (allLabel ? allOption : undefined)
-                }
+                value={current}
+                onValueChange={(value) => {
+                    setSelected(value);
+                    props.onValueChange?.(value);
+                }}
             >
                 <SelectTrigger
                     id={id}
                     size={compact ? 'sm' : 'default'}
                     className={cn(
-                        'min-w-0 bg-background',
+                        'min-w-0 bg-field',
+                        current === allOption && 'text-muted-foreground',
                         !compact && 'w-full',
                     )}
                 >
@@ -255,7 +262,7 @@ export function TableFilters({
                         href={tableUrl(url, { sort: null, direction: null })}
                         preserveScroll
                         preserveState
-                        className="inline-flex items-center gap-2 rounded-md border bg-muted px-2.5 py-1 text-foreground hover:border-muted-foreground/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="inline-flex items-center gap-2 rounded-md border bg-muted px-2.5 py-1 text-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <span>
                             {sortLabel},{' '}

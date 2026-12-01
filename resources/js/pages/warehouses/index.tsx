@@ -138,7 +138,7 @@ export default function Warehouses({
                                                 ) : (
                                                     <div className="flex items-center gap-2">
                                                         <Button
-                                                            variant="outline"
+                                                            variant="row-action"
                                                             size="sm"
                                                             asChild
                                                         >

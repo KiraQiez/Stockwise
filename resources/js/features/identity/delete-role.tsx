@@ -24,9 +24,8 @@ export default function DeleteRole({ role }: { role: ManagedRole }) {
             <DialogTrigger asChild>
                 <Button
                     type="button"
-                    variant="outline"
+                    variant="destructive-outline"
                     size="sm"
-                    className="bg-transparent text-muted-foreground shadow-none hover:text-destructive"
                     aria-label={`Delete ${role.name}`}
                 >
                     <Trash2 aria-hidden="true" />

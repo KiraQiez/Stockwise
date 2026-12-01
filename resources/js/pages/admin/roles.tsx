@@ -97,9 +97,8 @@ export default function Roles({
                                             <div className="flex gap-2">
                                                 {role.can_update && (
                                                     <Button
-                                                        variant="outline"
+                                                        variant="row-action"
                                                         size="sm"
-                                                        className="bg-transparent text-muted-foreground shadow-none hover:text-foreground"
                                                         asChild
                                                     >
                                                         <Link

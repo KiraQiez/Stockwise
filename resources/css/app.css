@@ -12,6 +12,8 @@
         'Outfit', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
         'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
+    --radius-2xl: calc(var(--radius) + 4px);
+    --radius-xl: calc(var(--radius) + 2px);
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -47,6 +49,7 @@
 
     --color-border: var(--border);
     --color-input: var(--input);
+    --color-field: var(--field);
     --color-ring: var(--ring);
 
     --color-chart-1: var(--chart-1);
@@ -88,14 +91,15 @@
     --warning: #92400e;
     --warning-surface: #fff4db;
     --border: #dbe3ee;
-    --input: #7b889c;
+    --input: #cbd5e1;
+    --field: #f8fafc;
     --ring: #2563eb;
     --chart-1: #1d4ed8;
     --chart-2: #0e7490;
     --chart-3: #6d28d9;
     --chart-4: #a16207;
     --chart-5: #be185d;
-    --radius: 0.75rem;
+    --radius: 0.5rem;
     --sidebar: #0f172a;
     --sidebar-foreground: #e2e8f0;
     --sidebar-primary: #1d4ed8;
@@ -129,7 +133,8 @@
     --warning: #f8d489;
     --warning-surface: #423522;
     --border: #37465b;
-    --input: #76869d;
+    --input: #43516a;
+    --field: #202c3c;
     --ring: #93c5fd;
     --chart-1: #93c5fd;
     --chart-2: #67e8f9;

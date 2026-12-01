@@ -4,6 +4,8 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+const rowAction = "border border-border bg-muted text-muted-foreground hover:bg-secondary focus-visible:bg-secondary"
+
 const buttonVariants = cva(
   "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
@@ -12,18 +14,23 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
         destructive:
-          "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
+          "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:outline-destructive-foreground",
         outline:
-          "border border-input bg-card shadow-xs hover:bg-accent hover:text-accent-foreground",
+          "border border-border bg-muted text-neutral-950 hover:bg-secondary dark:text-neutral-100",
+        white: "border border-input bg-white text-neutral-950 hover:bg-slate-100",
+        "row-action":
+          rowAction + " hover:text-neutral-950 focus-visible:text-neutral-950 dark:hover:text-neutral-100 dark:focus-visible:text-neutral-100",
+        "destructive-outline":
+          rowAction + " hover:text-destructive-foreground focus-visible:text-destructive-foreground",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 rounded-full px-4 py-2 has-[>svg]:px-3",
-        sm: "h-8 rounded-full px-3 has-[>svg]:px-2.5",
-        lg: "h-11 rounded-full px-6 has-[>svg]:px-4",
+        default: "h-9 px-4 py-2 has-[>svg]:px-3",
+        sm: "h-8 px-3 has-[>svg]:px-2.5",
+        lg: "h-11 px-6 has-[>svg]:px-4",
         icon: "size-9",
       },
     },

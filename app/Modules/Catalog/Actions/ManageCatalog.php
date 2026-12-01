@@ -151,16 +151,29 @@ final class ManageCatalog
 
     public function archiveReference(User $actor, Category|UnitOfMeasure $reference): void
     {
-        DB::transaction(function () use ($actor, $reference): void {
+        $this->setReferenceArchived($actor, $reference, true);
+    }
+
+    public function unarchiveReference(User $actor, Category|UnitOfMeasure $reference): void
+    {
+        $this->setReferenceArchived($actor, $reference, false);
+    }
+
+    private function setReferenceArchived(User $actor, Category|UnitOfMeasure $reference, bool $archived): void
+    {
+        DB::transaction(function () use ($actor, $reference, $archived): void {
             Gate::forUser($actor)->authorize(Capability::ArchiveProducts->value);
             $record = $reference->newQuery()->lockForUpdate()->findOrFail($reference->id);
-            if ($record->archived_at !== null) {
+            if (($record->archived_at !== null) === $archived) {
                 return;
             }
 
-            $record->forceFill(['archived_at' => now()])->save();
+            $record->forceFill(['archived_at' => $archived ? now() : null])->save();
+            $event = $reference instanceof Category
+                ? ($archived ? AuditEvent::CategoryArchived : AuditEvent::CategoryUnarchived)
+                : ($archived ? AuditEvent::UnitOfMeasureArchived : AuditEvent::UnitOfMeasureUnarchived);
             $this->audit->handle(
-                $reference instanceof Category ? AuditEvent::CategoryArchived : AuditEvent::UnitOfMeasureArchived,
+                $event,
                 $record->id,
                 $actor->id,
             );

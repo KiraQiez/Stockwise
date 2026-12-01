@@ -181,7 +181,7 @@ export default function Inventory({
                                             !item.archived_at && (
                                                 <Button
                                                     asChild
-                                                    variant="outline"
+                                                    variant="row-action"
                                                     size="sm"
                                                 >
                                                     <Link
