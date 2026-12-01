@@ -4,7 +4,7 @@ Inventory owns stock availability, posting, traceability, thresholds, and reconc
 
 | Area                       | Contract                                                                                                                                                                                                                                                              |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data                       | `stock_levels`, `stock_operations`, `stock_movements`, `stock_reservations`, `stock_transfers`, `stock_transfer_items`, `stock_thresholds`                                                                                                                            |
+| Data                       | `stock_levels`, `stock_operations`, `stock_movements`, `stock_reservations`, `stock_transfers`, `stock_transfer_items`, `stock_thresholds`, `stock_capacities`                                                                                                        |
 | Public actions and queries | Receive, dispatch, adjust, reserve, release, dispatch and receive transfers, resolve transfer exceptions, reconcile, manage thresholds, and read availability or movement history                                                                                     |
 | Inputs and outputs         | Typed actor, origin, product and location quantities, and a stable operation key. Return a committed operation reference and the posting outcome.                                                                                                                     |
 | Dependencies               | Catalog and Warehouse lookup and eligibility interfaces, authorization at entry points, and Audit writer                                                                                                                                                              |
@@ -28,6 +28,10 @@ Available equals on-hand less reserved at a physical location. Transit is tracke
 Transfer drafts record the signed-in requester, chosen business date, reason, source and destination, and one or more products in their base units. The draft date describes the request. Dispatch and receipt keep their own posting dates.
 
 Post Stock records a stock date, defaulted from the business time zone configured by `APP_BUSINESS_TIMEZONE`. The date can be today or earlier and is used to order and filter movement history. Balances update when the operation posts, and the original posting timestamp remains available for audit.
+
+Balances opens on the warehouse overview. Warehouse capacity is the arithmetic mean of each configured product’s on-hand quantity divided by its warehouse maximum. Each product contributes one percentage in its own base unit. Include reserved stock and sum across active physical locations. Exclude stock in transit and products without a maximum. Display percentages above 100% while capping the progress bar fill at 100%. Maximums guide stock planning and do not block posting.
+
+Set a positive maximum per product and warehouse during product registration or editing. Authorized staff can also update it alongside a physical count. The count and maximum update commit together, and a stale count changes neither.
 
 For reconciliation, compare on-hand to the sum of physical movement deltas, reserved to both reserved movement deltas and open reservations, and transit to transfer quantities outstanding. Review discrepancies with their operation and source references before posting a correction.
 

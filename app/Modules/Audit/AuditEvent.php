@@ -38,13 +38,14 @@ enum AuditEvent: string
     case StorageLocationArchived = 'storage_location.archived';
 
     case StockPosted = 'stock.posted';
+    case StockCapacityUpdated = 'stock_capacity.updated';
     case StockThresholdUpdated = 'stock_threshold.updated';
 
     public function subjectType(): string
     {
         return match ($this) {
             self::RoleCreated, self::RoleUpdated, self::RoleDeleted => 'role',
-            self::ProductCreated, self::ProductUpdated, self::ProductArchived => 'product',
+            self::ProductCreated, self::ProductUpdated, self::ProductArchived, self::StockCapacityUpdated => 'product',
             self::CategoryCreated, self::CategoryUpdated, self::CategoryArchived => 'category',
             self::UnitOfMeasureCreated, self::UnitOfMeasureUpdated, self::UnitOfMeasureArchived => 'unit_of_measure',
             self::WarehouseCreated, self::WarehouseUpdated, self::WarehouseArchived => 'warehouse',
@@ -59,6 +60,7 @@ enum AuditEvent: string
     public function detailKeys(): array
     {
         return match ($this) {
+            self::StockCapacityUpdated => ['warehouse_ids'],
             self::UserUpdated => ['name_changed', 'email_changed', 'username_changed'],
             self::UserApproved, self::UserRolesChanged => ['previous_role_ids', 'role_ids'],
             self::RoleCreated, self::RoleUpdated, self::RoleDeleted => ['name_changed', 'description_changed', 'previous_permission_ids', 'permission_ids'],

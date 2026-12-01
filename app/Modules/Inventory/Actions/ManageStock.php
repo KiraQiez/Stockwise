@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 final class ManageStock
 {
-    public function __construct(private StockPosting $posting, private RecordAudit $audit) {}
+    public function __construct(private StockPosting $posting, private RecordAudit $audit, private ManageStockCapacity $capacity) {}
 
     public function receive(User $actor, string $key, int $product, int $location, string $quantity, string $reason, ?string $effectiveDate = null): int
     {
@@ -31,17 +31,27 @@ final class ManageStock
         return $this->physical($actor, $key, 'adjust', Capability::AdjustStock, $product, $location, $delta, $reason, $effectiveDate);
     }
 
-    public function count(User $actor, string $key, int $product, int $location, int $revision, string $quantity, string $reason, ?string $effectiveDate = null): int
+    public function count(User $actor, string $key, int $product, int $location, int $revision, string $quantity, string $reason, ?string $effectiveDate = null, ?string $maximum = null): int
     {
         $quantity = $this->posting->quantity($quantity, allowZero: true);
 
-        return $this->posting->run($actor, [Capability::ReconcileStock], $key, 'count', 'physical_count', null, $reason, compact('product', 'location', 'revision', 'quantity'), function (int $operation) use ($product, $location, $revision, $quantity): array {
+        $maximum = $maximum === null ? null : $this->capacity->normalize($maximum);
+        $payload = compact('product', 'location', 'revision', 'quantity');
+        if ($maximum !== null) {
+            $payload['maximum'] = $maximum;
+        }
+
+        return $this->posting->run($actor, [Capability::ReconcileStock], $key, 'count', 'physical_count', null, $reason, $payload, function (int $operation) use ($actor, $product, $location, $revision, $quantity, $maximum): array {
             [$catalog, $storage] = $this->posting->lockMasters([$product], [$location]);
             $this->posting->requirePhysical($storage->get($location));
             $this->posting->checkPrecision($catalog->get($product), $quantity);
             $level = $this->posting->level($product, $location);
             if ($level->revision !== $revision) {
                 throw ValidationException::withMessages(['revision' => 'Stock changed since the count started. Refresh and review the balance before posting.']);
+            }
+
+            if ($maximum !== null) {
+                $this->capacity->saveLocked($actor, $catalog->get($product), $storage->get($location)->warehouse_id, $maximum);
             }
 
             DB::table('stock_operations')->where('id', $operation)->update(['origin_id' => $level->id]);

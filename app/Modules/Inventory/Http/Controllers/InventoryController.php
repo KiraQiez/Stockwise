@@ -8,6 +8,7 @@ use App\Modules\Inventory\Actions\ManageReservations;
 use App\Modules\Inventory\Actions\ManageStock;
 use App\Modules\Inventory\Queries\InventoryOptions;
 use App\Modules\Inventory\Queries\ReconcileInventory;
+use App\Modules\Inventory\Queries\WarehouseBalances;
 use App\Modules\Warehouse\Models\Warehouse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class InventoryController
 {
     use ResolvesPerPage;
 
-    public function index(Request $request): Response
+    public function index(Request $request, WarehouseBalances $stock): Response
     {
         Gate::authorize(Capability::ViewInventory->value);
         $filters = $request->validate([
@@ -29,20 +30,15 @@ class InventoryController
             'warehouse' => ['nullable', 'integer', 'min:1'],
         ]);
 
+        $warehouse = isset($filters['warehouse']) ? Warehouse::query()->findOrFail((int) $filters['warehouse']) : null;
+        $search = $filters['search'] ?? null;
+        $perPage = $this->perPage($request);
+
         return Inertia::render('inventory/index', [
-            'balances' => DB::table('stock_levels as levels')
-                ->join('products', 'products.id', '=', 'levels.product_id')
-                ->join('storage_locations as locations', 'locations.id', '=', 'levels.location_id')
-                ->join('warehouses', 'warehouses.id', '=', 'locations.warehouse_id')
-                ->when($filters['search'] ?? null, fn ($query, $term) => $query->whereAny(['products.sku', 'products.name', 'locations.code'], 'ilike', '%'.$term.'%'))
-                ->when($filters['warehouse'] ?? null, fn ($query, $id) => $query->where('warehouses.id', $id))
-                ->selectRaw('levels.*, products.sku, products.name as product_name, locations.code as location_code, warehouses.code as warehouse_code, locations.is_transit')
-                ->selectRaw('case when locations.is_transit then null else (levels.on_hand - levels.reserved)::text end as available')
-                ->selectRaw('(products.archived_at is null and locations.archived_at is null and warehouses.archived_at is null and not locations.is_transit) as countable')
-                ->orderBy('products.sku')->orderBy('warehouses.code')->orderBy('locations.code')->orderBy('levels.id')
-                ->paginate($this->perPage($request))->withQueryString(),
+            'warehouse' => $warehouse?->only(['id', 'code', 'name', 'archived_at']),
+            'warehouses' => $warehouse ? null : $stock->overview($search, $perPage),
+            'balances' => $warehouse ? $stock->details($warehouse, $search, $perPage) : null,
             'filters' => $filters,
-            'warehouses' => Warehouse::query()->orderBy('code')->get(['id', 'code', 'name']),
             'canPost' => $request->user()->canAny([Capability::ReceiveStock->value, Capability::DispatchStock->value, Capability::AdjustStock->value]),
             'canReceive' => $request->user()->can(Capability::ReceiveStock->value),
             'canDispatch' => $request->user()->can(Capability::DispatchStock->value),
@@ -64,9 +60,12 @@ class InventoryController
             $count = DB::table('stock_levels as levels')->join('products', 'products.id', '=', 'levels.product_id')
                 ->join('storage_locations as locations', 'locations.id', '=', 'levels.location_id')
                 ->join('warehouses', 'warehouses.id', '=', 'locations.warehouse_id')
+                ->join('units_of_measure as units', 'units.id', '=', 'products.unit_of_measure_id')
+                ->leftJoin('stock_capacities as limits', fn ($join) => $join
+                    ->on('limits.warehouse_id', '=', 'warehouses.id')->on('limits.product_id', '=', 'levels.product_id'))
                 ->where('levels.id', $data['level'])->where('locations.is_transit', false)
                 ->whereNull('products.archived_at')->whereNull('locations.archived_at')->whereNull('warehouses.archived_at')
-                ->firstOrFail(['levels.*', 'products.sku', 'locations.code as location_code', 'warehouses.code as warehouse_code']);
+                ->firstOrFail(['levels.*', 'products.sku', 'locations.code as location_code', 'warehouses.code as warehouse_code', 'warehouses.id as warehouse_id', 'units.code as unit_code', 'limits.maximum']);
         }
 
         $actions = collect([
@@ -94,6 +93,7 @@ class InventoryController
             'quantity' => ['required', 'string', 'max:22'],
             'reason' => ['required', 'string', 'max:500'],
             'effective_date' => ['nullable', 'date_format:Y-m-d'],
+            'maximum' => ['exclude_unless:kind,count', 'nullable', 'string', 'max:22'],
             'revision' => ['required_if:kind,count', 'integer', 'min:0'],
         ]);
         $actor = $request->user();
@@ -109,9 +109,13 @@ class InventoryController
             'dispatch' => $stock->dispatch($actor, $key, $product, $location, $quantity, $reason, $effectiveDate),
             'adjust' => $stock->adjust($actor, $key, $product, $location, $quantity, $reason, $effectiveDate),
             'reserve' => $reservations->reserve($actor, $key, $product, $location, $quantity, $reason, $effectiveDate),
-            'count' => $stock->count($actor, $key, $product, $location, (int) $data['revision'], $quantity, $reason, $effectiveDate),
+            'count' => $stock->count($actor, $key, $product, $location, (int) $data['revision'], $quantity, $reason, $effectiveDate, $data['maximum'] ?? null),
             default => abort(422),
         };
+
+        if ($data['kind'] === 'count') {
+            return to_route('inventory.index', ['warehouse' => DB::table('storage_locations')->where('id', $location)->value('warehouse_id')]);
+        }
 
         return to_route($data['kind'] === 'reserve' ? 'inventory.reservations' : 'inventory.index');
     }

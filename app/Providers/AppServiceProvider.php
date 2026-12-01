@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Contracts\MasterDataUsage;
+use App\Contracts\ProductStockCapacity;
 use App\Models\User;
 use App\Modules\Identity\Capability;
+use App\Modules\Inventory\Actions\ManageStockCapacity;
 use App\Modules\Inventory\Queries\InventoryUsage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -21,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(MasterDataUsage::class, InventoryUsage::class);
+        $this->app->bind(ProductStockCapacity::class, ManageStockCapacity::class);
     }
 
     /**

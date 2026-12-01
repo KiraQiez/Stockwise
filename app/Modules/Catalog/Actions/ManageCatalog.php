@@ -3,6 +3,7 @@
 namespace App\Modules\Catalog\Actions;
 
 use App\Contracts\MasterDataUsage;
+use App\Contracts\ProductStockCapacity;
 use App\Models\User;
 use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Audit\AuditEvent;
@@ -19,15 +20,18 @@ use Throwable;
 
 final class ManageCatalog
 {
-    public function __construct(private RecordAudit $audit, private MasterDataUsage $usage, private ProductImages $images) {}
+    public function __construct(private RecordAudit $audit, private MasterDataUsage $usage, private ProductImages $images, private ProductStockCapacity $capacity) {}
 
-    /** @param array<string, mixed> $attributes */
-    public function saveProduct(User $actor, ?Product $product, array $attributes, ?UploadedFile $image = null): Product
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @param  array<array-key, string|null>  $limits
+     */
+    public function saveProduct(User $actor, ?Product $product, array $attributes, ?UploadedFile $image = null, array $limits = []): Product
     {
         $uploaded = null;
 
         try {
-            return DB::transaction(function () use ($actor, $product, $attributes, $image, &$uploaded): Product {
+            return DB::transaction(function () use ($actor, $product, $attributes, $image, $limits, &$uploaded): Product {
                 Gate::forUser($actor)->authorize(($product ? Capability::UpdateProducts : Capability::CreateProducts)->value);
                 $record = $product ? Product::query()->lockForUpdate()->findOrFail($product->id) : new Product;
                 if (! $record->isActive()) {
@@ -51,6 +55,10 @@ final class ManageCatalog
                     throw ValidationException::withMessages(['sku' => 'The SKU and base unit are fixed once the product has operational history.']);
                 }
 
+                if ($product && $record->isDirty('unit_of_measure_id') && $this->capacity->hasLimits($record)) {
+                    throw ValidationException::withMessages(['unit_of_measure_id' => 'Clear the warehouse maximums before changing the base unit.']);
+                }
+
                 if ($image) {
                     $previousDisk = $record->image_disk;
                     $previousPath = $record->image_path;
@@ -63,6 +71,7 @@ final class ManageCatalog
                 }
 
                 $record->save();
+                $this->capacity->configure($actor, $record, $limits);
                 $this->audit->handle($product ? AuditEvent::ProductUpdated : AuditEvent::ProductCreated, $record->id, $actor->id, [
                     'image_changed' => $image !== null,
                 ]);

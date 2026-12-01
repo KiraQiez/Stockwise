@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BackButton } from '@/components/back-button';
 import { DatePicker } from '@/components/date-picker';
-import { FilterSelect } from '@/features/identity/admin-controls';
+import { Field, FilterSelect } from '@/features/identity/admin-controls';
 import {
     InventoryFrame,
     locationOptions,
@@ -45,6 +45,9 @@ export default function Posting({
         reserved: string;
         sku: string;
         warehouse_code: string;
+        warehouse_id: number;
+        unit_code: string;
+        maximum: string | null;
         location_code: string;
     } | null;
     today: string;
@@ -69,7 +72,13 @@ export default function Posting({
             action={
                 <BackButton
                     href={
-                        kind === 'reserve' && !count ? reservations() : index()
+                        count
+                            ? index({
+                                  query: { warehouse: count.warehouse_id },
+                              })
+                            : kind === 'reserve'
+                              ? reservations()
+                              : index()
                     }
                 />
             }
@@ -174,6 +183,26 @@ export default function Posting({
                                   : 'Quantity'
                         }
                     />
+                    {count && (
+                        <div className="max-w-sm space-y-2">
+                            <Field
+                                name="maximum"
+                                label="Warehouse maximum (optional)"
+                                inputMode="decimal"
+                                maxLength={22}
+                                placeholder={
+                                    count.maximum
+                                        ? quantity(count.maximum)
+                                        : 'No maximum set'
+                                }
+                            />
+                            <p className="text-sm text-muted-foreground">
+                                Enter a new maximum for {count.sku} across this
+                                warehouse in {count.unit_code}. Leave blank to
+                                keep the current setting.
+                            </p>
+                        </div>
+                    )}
                 </section>
             </OperationForm>
         </InventoryFrame>

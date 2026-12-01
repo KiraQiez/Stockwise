@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Catalog\Actions\ManageCatalog;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\UnitOfMeasure;
 use App\Modules\Identity\Capability;
 use App\Modules\Inventory\Actions\ManageReservations;
 use App\Modules\Inventory\Actions\ManageStock;
@@ -171,6 +172,47 @@ test('counts detect stale revisions, corrections retain links and archive checks
 
     DB::table('stock_levels')->where('product_id', $product->id)->update(['on_hand' => '2']);
     expect(app(ReconcileInventory::class)->discrepancies()['total'])->toBe(1);
+});
+
+test('warehouse balances average product capacity percentages across physical locations', function () {
+    [$actor, $cartons, $source, $destination] = stockFixture();
+    $warehouse = $source->warehouse;
+    $overflow = StorageLocation::factory()->for($warehouse)->create();
+    $metres = UnitOfMeasure::factory()->create(['precision' => 2]);
+    $wrap = Product::factory()->for($metres, 'unit')->create();
+    $stock = app(ManageStock::class);
+    $transfers = app(ManageTransfers::class);
+    $stock->receive($actor, stockKey(), $cartons->id, $source->id, '25', 'Receipt');
+    $stock->receive($actor, stockKey(), $cartons->id, $overflow->id, '5', 'Receipt');
+    $stock->receive($actor, stockKey(), $wrap->id, $source->id, '4.5', 'Receipt');
+    $transfer = $transfers->draft($actor, stockKey(), $source->id, $destination->id, [['product_id' => $cartons->id, 'quantity' => '10']]);
+    $transfers->dispatch($actor, stockKey(), $transfer);
+    app(ManageReservations::class)->reserve($actor, stockKey(), $cartons->id, $source->id, '2', 'Hold');
+
+    $createCount = fn (Product $product, string $maximum): array => [
+        'kind' => 'count', 'operation_key' => stockKey(), 'product_id' => $product->id, 'location_id' => $source->id,
+        'quantity' => stockBalance($product->id, $source->id)->on_hand, 'revision' => stockBalance($product->id, $source->id)->revision,
+        'maximum' => $maximum, 'reason' => 'Physical count',
+    ];
+    $this->actingAs($actor);
+    $cartonCount = $createCount($cartons, '40');
+    $this->post(route('inventory.store'), $cartonCount)->assertRedirect(route('inventory.index', ['warehouse' => $warehouse->id]));
+    $this->post(route('inventory.store'), $cartonCount)->assertSessionHasNoErrors();
+    $this->post(route('inventory.store'), [...$createCount($wrap, '6'), 'revision' => 0])->assertSessionHasErrors('revision');
+    $this->assertDatabaseCount('stock_capacities', 1);
+    $this->post(route('inventory.store'), $createCount($wrap, '6'))->assertSessionHasNoErrors();
+
+    $this->get(route('inventory.index'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('warehouses.data', 2)
+        ->where('warehouses.data.0.id', $warehouse->id)
+        ->where('warehouses.data.0.capacity_percentage', '62.5')
+        ->where('warehouses.data.0.products_with_maximum', 2)
+        ->where('warehouses.data.1.capacity_percentage', null));
+    $this->get(route('inventory.index', ['warehouse' => $warehouse->id, 'search' => $cartons->sku]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('warehouse.id', $warehouse->id)
+            ->has('balances.data', 2)
+            ->where('balances.data.0.warehouse_on_hand', '20.000000')
+            ->where('balances.data.0.capacity_percentage', '50.0'));
 });
 
 test('inventory screens and writes honor capabilities and expose reconciliation and movement history', function () {

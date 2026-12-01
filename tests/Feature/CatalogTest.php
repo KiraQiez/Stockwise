@@ -6,6 +6,7 @@ use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\UnitOfMeasure;
+use App\Modules\Warehouse\Models\Warehouse;
 use Database\Seeders\IdentityPermissionsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -126,6 +127,28 @@ test('catalog rejects identity changes and archival when operational dependencie
     expect($product->fresh()->unit_of_measure_id)->toBe($product->unit_of_measure_id)
         ->and($product->fresh()->isActive())->toBeTrue();
     $this->assertDatabaseMissing('audit_records', ['action' => 'product.archived', 'subject_id' => $product->id]);
+});
+
+test('product registration and editing save optional warehouse maximums using the base unit precision', function () {
+    $admin = User::factory()->create()->assignRole('Administrator');
+    $warehouse = Warehouse::factory()->create();
+    $category = Category::factory()->create();
+    $unit = UnitOfMeasure::factory()->create(['precision' => 0]);
+    $input = ['sku' => 'CAPACITY-SKU', 'name' => 'Stock with a maximum', 'category_id' => $category->id, 'unit_of_measure_id' => $unit->id];
+    $this->actingAs($admin)->post(route('catalog.products.store'), [...$input, 'capacities' => [$warehouse->id => '2.5']])
+        ->assertSessionHasErrors('capacities.'.$warehouse->id);
+    $this->assertDatabaseMissing('products', ['sku' => 'CAPACITY-SKU']);
+
+    $this->post(route('catalog.products.store'), [...$input, 'capacities' => [$warehouse->id => '25']])->assertSessionHasNoErrors();
+    $product = Product::query()->where('sku', 'CAPACITY-SKU')->sole();
+    $keys = ['product_id' => $product->id, 'warehouse_id' => $warehouse->id];
+    $this->get(route('catalog.products.show', $product))->assertInertia(fn (Assert $page) => $page
+        ->where('warehouseLimits.0.id', $warehouse->id)->where('warehouseLimits.0.maximum', '25.000000'));
+    $this->patch(route('catalog.products.update', $product), $input)->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('stock_capacities', $keys + ['maximum' => '25']);
+    $this->patch(route('catalog.products.update', $product), [...$input, 'capacities' => [$warehouse->id => null]])
+        ->assertSessionHasNoErrors();
+    $this->assertDatabaseMissing('stock_capacities', $keys);
 });
 
 test('catalog products can store and replace a private image on the configured disk', function () {

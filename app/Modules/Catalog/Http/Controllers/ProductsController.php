@@ -3,6 +3,7 @@
 namespace App\Modules\Catalog\Http\Controllers;
 
 use App\Concerns\ResolvesPerPage;
+use App\Contracts\ProductStockCapacity;
 use App\Http\TableQuery;
 use App\Modules\Catalog\Actions\ManageCatalog;
 use App\Modules\Catalog\Actions\ProductImages;
@@ -21,6 +22,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ProductsController
 {
     use ResolvesPerPage;
+
+    public function __construct(private ProductStockCapacity $capacity) {}
 
     public function index(Request $request): Response
     {
@@ -69,7 +72,7 @@ class ProductsController
     public function store(Request $request, ManageCatalog $catalog): RedirectResponse
     {
         Gate::authorize(Capability::CreateProducts->value);
-        $product = $catalog->saveProduct($request->user(), null, $this->validatedProduct($request), $request->file('image'));
+        $product = $catalog->saveProduct($request->user(), null, $this->validatedProduct($request), $request->file('image'), $this->validatedLimits($request));
 
         return to_route('catalog.products.show', $product);
     }
@@ -77,7 +80,7 @@ class ProductsController
     public function update(Request $request, Product $product, ManageCatalog $catalog): RedirectResponse
     {
         Gate::authorize(Capability::UpdateProducts->value);
-        $catalog->saveProduct($request->user(), $product, $this->validatedProduct($request, $product), $request->file('image'));
+        $catalog->saveProduct($request->user(), $product, $this->validatedProduct($request, $product), $request->file('image'), $this->validatedLimits($request));
 
         return back();
     }
@@ -98,6 +101,8 @@ class ProductsController
 
     private function form(Request $request, ?Product $product = null): Response
     {
+        $canSave = ! $product || ($product->isActive() && $request->user()->can(Capability::UpdateProducts->value));
+
         return Inertia::render('catalog/product', [
             'product' => $product ? [...$product->toArray(), 'imageVersion' => $product->imageVersion()] : null,
             'categories' => Category::query()
@@ -106,11 +111,21 @@ class ProductsController
             'units' => UnitOfMeasure::query()
                 ->where(fn ($query) => $query->whereNull('archived_at')->orWhere('id', $product?->unit_of_measure_id))
                 ->orderBy('code')->get(['id', 'code', 'name', 'precision', 'archived_at']),
-            'canSave' => $product
-                ? $product->isActive() && $request->user()->can(Capability::UpdateProducts->value)
-                : true,
+            'canSave' => $canSave,
+            'warehouseLimits' => $canSave && $request->user()->can(Capability::ViewWarehouses->value)
+                ? $this->capacity->warehouses($product)
+                : [],
             'canArchive' => $product?->isActive() && $request->user()->can(Capability::ArchiveProducts->value),
         ]);
+    }
+
+    /** @return array<array-key, string|null> */
+    private function validatedLimits(Request $request): array
+    {
+        return $request->validate([
+            'capacities' => ['sometimes', 'array'],
+            'capacities.*' => ['nullable', 'string', 'max:22'],
+        ])['capacities'] ?? [];
     }
 
     /** @return array<string, mixed> */
