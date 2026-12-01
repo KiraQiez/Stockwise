@@ -1,6 +1,6 @@
 # StockWise design
 
-StockWise adapts Koppiku Backoffice’s dark navigation, Outfit typography, and light slate workspace. Blue is the action and selection color. The StockWise mark is a blue parcel with a light packing stripe on a transparent background. [Koppiku Backoffice design guide](https://github.com/Koppiku/koppiku-v2-backend/blob/5e043142b8f98fe07f2947cbc165947d96de3ad7/.ai/rules/design.md)
+StockWise uses dark navigation, Outfit typography, and a light slate workspace. Blue is the action and selection color. The StockWise mark is a blue parcel with a light packing stripe on a transparent background.
 
 ## Color
 

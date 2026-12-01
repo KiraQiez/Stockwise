@@ -3,8 +3,8 @@ import {
     ArrowDown,
     ArrowUp,
     ArrowUpDown,
-    ChevronLeft,
-    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
     X,
 } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -333,7 +333,7 @@ export function SortHeader({
 
 export function Pages({ page }: { page: Page<unknown> }) {
     const { url } = usePage();
-    const numbered = page.links.slice(1, -1);
+    const baseUrl = page.links[1]?.url ?? url;
 
     return (
         <div className="flex flex-col-reverse items-center gap-3 border-t bg-muted/30 px-3 py-3 text-sm sm:flex-row sm:justify-between">
@@ -364,42 +364,90 @@ export function Pages({ page }: { page: Page<unknown> }) {
                 aria-label="Pagination"
                 className="flex flex-wrap items-center justify-center gap-1"
             >
-                <PageArrow url={page.prev_page_url} label="Previous page">
-                    <ChevronLeft />
+                <PageArrow
+                    url={page.current_page > 1 ? pageUrl(baseUrl, 1) : null}
+                    label="First page"
+                >
+                    <ChevronsLeft />
                 </PageArrow>
-                {numbered.map((link, index) =>
-                    link.url === null ? (
-                        <span
-                            key={'gap-' + index}
-                            className="px-2 text-muted-foreground"
-                            aria-hidden="true"
-                        >
-                            …
-                        </span>
-                    ) : (
-                        <Button
-                            key={link.label}
-                            variant={link.active ? 'default' : 'outline'}
-                            size="icon"
-                            asChild
-                        >
-                            <Link
-                                href={link.url}
-                                preserveScroll
-                                aria-current={link.active ? 'page' : undefined}
-                                aria-label={'Page ' + link.label}
+                {visiblePages(page.current_page, page.last_page).map(
+                    (number, index) =>
+                        number === null ? (
+                            <span
+                                key={'gap-' + index}
+                                className="px-2 text-muted-foreground"
+                                aria-hidden="true"
                             >
-                                {link.label}
-                            </Link>
-                        </Button>
-                    ),
+                                …
+                            </span>
+                        ) : (
+                            <Button
+                                key={number}
+                                variant={
+                                    number === page.current_page
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                                size="icon"
+                                asChild
+                            >
+                                <Link
+                                    href={pageUrl(baseUrl, number)}
+                                    preserveScroll
+                                    aria-current={
+                                        number === page.current_page
+                                            ? 'page'
+                                            : undefined
+                                    }
+                                    aria-label={'Page ' + number}
+                                >
+                                    {number}
+                                </Link>
+                            </Button>
+                        ),
                 )}
-                <PageArrow url={page.next_page_url} label="Next page">
-                    <ChevronRight />
+                <PageArrow
+                    url={
+                        page.current_page < page.last_page
+                            ? pageUrl(baseUrl, page.last_page)
+                            : null
+                    }
+                    label="Last page"
+                >
+                    <ChevronsRight />
                 </PageArrow>
             </nav>
         </div>
     );
+}
+
+/**
+ * Page numbers to render: the first page, up to three pages around the
+ * current one, and the last page, with null marking a skipped range.
+ */
+function visiblePages(current: number, last: number): (number | null)[] {
+    if (last <= 5) {
+        return Array.from({ length: last }, (_, index) => index + 1);
+    }
+
+    const start = Math.min(Math.max(current - 1, 2), last - 3);
+    const middle = [start, start + 1, start + 2];
+
+    return [
+        1,
+        ...(start > 2 ? [null] : []),
+        ...middle,
+        ...(start + 2 < last - 1 ? [null] : []),
+        last,
+    ];
+}
+
+function pageUrl(baseUrl: string, number: number): string {
+    const [path, search] = baseUrl.split('?');
+    const params = new URLSearchParams(search);
+    params.set('page', String(number));
+
+    return `${path}?${params.toString()}`;
 }
 
 function PageArrow({

@@ -86,15 +86,15 @@ export default function RoleForm({
     return (
         <form
             onSubmit={submit}
-            className="overflow-hidden rounded-lg border bg-card"
+            className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
         >
-            <div className="grid divide-y lg:grid-cols-[3fr_2fr] lg:divide-x lg:divide-y-0">
+            <div className="min-w-0 divide-y overflow-hidden rounded-lg border bg-card">
                 <section
                     id="role-details"
                     className="min-w-0 space-y-5 p-4 sm:p-6"
                 >
                     <h2 className="font-semibold">Role details</h2>
-                    <div className="space-y-4">
+                    <div className="grid gap-4 md:grid-cols-2">
                         <div className="space-y-2">
                             <Field
                                 label="Role name"
@@ -163,89 +163,179 @@ export default function RoleForm({
                             No permissions available.
                         </p>
                     )}
-                    {Array.from(groups, ([module, options]) => {
-                        const assignableIds = options
-                            .filter((permission) => permission.assignable)
-                            .map((permission) => permission.id);
-                        const allSelected = assignableIds.every((id) =>
-                            form.data.permission_ids.includes(id),
-                        );
+                    <div className="grid gap-4 md:grid-cols-2">
+                        {Array.from(groups, ([module, options]) => {
+                            const assignableIds = options
+                                .filter((permission) => permission.assignable)
+                                .map((permission) => permission.id);
+                            const allSelected = assignableIds.every((id) =>
+                                form.data.permission_ids.includes(id),
+                            );
 
-                        return (
-                            <section
-                                key={module}
-                                className="rounded-lg border bg-card"
-                            >
-                                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-2">
-                                    <h3 className="text-sm font-medium capitalize">
-                                        {module}
-                                    </h3>
-                                    {editable && assignableIds.length > 0 && (
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="ghost"
-                                            disabled={form.processing}
-                                            onClick={() =>
-                                                choose(
-                                                    assignableIds,
-                                                    !allSelected,
-                                                )
-                                            }
-                                        >
-                                            {allSelected
-                                                ? 'Turn all off'
-                                                : 'Turn all on'}
-                                            <span className="sr-only">
-                                                {' '}
-                                                for {module}
-                                            </span>
-                                        </Button>
-                                    )}
-                                </div>
-                                <ul className="divide-y">
-                                    {options.map((permission) => (
-                                        <li key={permission.id}>
-                                            <PermissionSwitch
-                                                label={
-                                                    permissionLabels[
-                                                        permission.name
-                                                    ] ?? permission.name
-                                                }
-                                                checked={form.data.permission_ids.includes(
-                                                    permission.id,
-                                                )}
-                                                locked={
-                                                    !editable ||
-                                                    !permission.assignable
-                                                }
-                                                disabled={form.processing}
-                                                onChange={(checked) =>
-                                                    choose(
-                                                        [permission.id],
-                                                        checked,
-                                                    )
-                                                }
-                                            />
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        );
-                    })}
+                            return (
+                                <section
+                                    key={module}
+                                    className="rounded-lg border bg-card"
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-2">
+                                        <h3 className="text-sm font-medium capitalize">
+                                            {module}
+                                        </h3>
+                                        {editable &&
+                                            assignableIds.length > 0 && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    disabled={form.processing}
+                                                    onClick={() =>
+                                                        choose(
+                                                            assignableIds,
+                                                            !allSelected,
+                                                        )
+                                                    }
+                                                >
+                                                    {allSelected
+                                                        ? 'Turn all off'
+                                                        : 'Turn all on'}
+                                                    <span className="sr-only">
+                                                        {' '}
+                                                        for {module}
+                                                    </span>
+                                                </Button>
+                                            )}
+                                    </div>
+                                    <ul className="divide-y">
+                                        {options.map((permission) => (
+                                            <li key={permission.id}>
+                                                <PermissionSwitch
+                                                    label={permissionLabel(
+                                                        permission.name,
+                                                    )}
+                                                    checked={form.data.permission_ids.includes(
+                                                        permission.id,
+                                                    )}
+                                                    locked={
+                                                        !editable ||
+                                                        !permission.assignable
+                                                    }
+                                                    disabled={form.processing}
+                                                    onChange={(checked) =>
+                                                        choose(
+                                                            [permission.id],
+                                                            checked,
+                                                        )
+                                                    }
+                                                />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            );
+                        })}
+                    </div>
                 </section>
+                {editable && (
+                    <div className="flex flex-wrap justify-end gap-2 px-4 py-3 sm:px-6">
+                        <Button variant="outline" asChild>
+                            <Link href={index()}>Cancel</Link>
+                        </Button>
+                        <Button type="submit" disabled={form.processing}>
+                            {role ? 'Save role' : 'Create role'}
+                        </Button>
+                    </div>
+                )}
             </div>
-            {editable && (
-                <div className="flex flex-wrap justify-end gap-2 border-t px-4 py-3 sm:px-6">
-                    <Button variant="outline" asChild>
-                        <Link href={index()}>Cancel</Link>
-                    </Button>
-                    <Button type="submit" disabled={form.processing}>
-                        {role ? 'Save role' : 'Create role'}
-                    </Button>
+            <RolePreview
+                name={form.data.name}
+                description={form.data.description}
+                isSystem={role?.is_system ?? false}
+                permissions={permissions.filter((permission) =>
+                    form.data.permission_ids.includes(permission.id),
+                )}
+                total={permissions.length}
+            />
+        </form>
+    );
+}
+
+function permissionLabel(name: string): string {
+    return permissionLabels[name] ?? name;
+}
+
+function RolePreview({
+    name,
+    description,
+    isSystem,
+    permissions,
+    total,
+}: {
+    name: string;
+    description: string;
+    isSystem: boolean;
+    permissions: PermissionOption[];
+    total: number;
+}) {
+    const groups = Map.groupBy(
+        permissions,
+        (permission) => permission.name.split('.')[0],
+    );
+
+    return (
+        <aside
+            aria-label="Role preview"
+            className="space-y-4 rounded-lg border bg-card p-4 sm:p-6 lg:sticky lg:top-4"
+        >
+            <div className="flex items-center justify-between gap-3">
+                <h2 className="font-semibold">Preview</h2>
+                {isSystem && (
+                    <span className="rounded-md border px-2 py-0.5 text-xs text-muted-foreground">
+                        System role
+                    </span>
+                )}
+            </div>
+            <div className="space-y-1">
+                <p className="font-medium break-words">
+                    {name.trim() || (
+                        <span className="text-muted-foreground">
+                            Untitled role
+                        </span>
+                    )}
+                </p>
+                <p className="text-sm break-words text-muted-foreground">
+                    {description.trim() || 'No description'}
+                </p>
+            </div>
+            <p className="text-sm">
+                <span className="font-medium">{permissions.length}</span>
+                <span className="text-muted-foreground">
+                    {' '}
+                    of {total} permissions granted
+                </span>
+            </p>
+            {groups.size === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    This role grants no permissions yet.
+                </p>
+            ) : (
+                <div className="space-y-3 border-t pt-4">
+                    {Array.from(groups, ([module, options]) => (
+                        <section key={module} className="space-y-1">
+                            <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                {module}
+                            </h3>
+                            <ul className="space-y-0.5 text-sm">
+                                {options.map((permission) => (
+                                    <li key={permission.id}>
+                                        {permissionLabel(permission.name)}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    ))}
                 </div>
             )}
-        </form>
+        </aside>
     );
 }
 

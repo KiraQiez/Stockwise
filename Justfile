@@ -11,6 +11,11 @@ up:
 down:
     docker compose --profile test down
 
+# Wipe all local data, then rebuild, migrate, reseed, and start the demo.
+reset:
+    docker compose --profile test down --volumes --remove-orphans
+    just up
+
 # Follow the application and worker logs.
 logs:
     docker compose logs --follow app worker
