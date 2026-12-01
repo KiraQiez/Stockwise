@@ -205,7 +205,7 @@ export function DatePicker({
                     role="group"
                     aria-labelledby={labelId}
                     style={{ left: offset }}
-                    className="absolute top-full z-30 mt-1 grid w-72 max-w-[calc(100vw-2rem)] gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-md"
+                    className="absolute top-full z-30 mt-1 grid w-72 max-w-[calc(100vw-2rem)] gap-2 rounded-md border bg-popover p-3 text-popover-foreground shadow-md"
                 >
                     <div className="flex items-center justify-between gap-2">
                         <Button

@@ -32,16 +32,16 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <div className="workspace-page">
+        <div className="px-4 py-6">
             <Heading
                 title="Settings"
                 description="Manage your profile and account settings"
             />
 
-            <div className="flex flex-col lg:flex-row lg:gap-8">
-                <aside className="w-full max-w-xl shrink-0 lg:w-48">
+            <div className="flex flex-col lg:flex-row lg:space-x-12">
+                <aside className="w-full max-w-xl lg:w-48">
                     <nav
-                        className="flex flex-col gap-1 rounded-xl border bg-card p-2"
+                        className="flex flex-col space-y-1 space-x-0"
                         aria-label="Settings"
                     >
                         {sidebarNavItems.map((item, index) => (
@@ -51,18 +51,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 variant="ghost"
                                 asChild
                                 className={cn('w-full justify-start', {
-                                    'bg-accent text-accent-foreground':
-                                        isCurrentOrParentUrl(item.href),
+                                    'bg-muted': isCurrentOrParentUrl(item.href),
                                 })}
                             >
-                                <Link
-                                    href={item.href}
-                                    aria-current={
-                                        isCurrentOrParentUrl(item.href)
-                                            ? 'page'
-                                            : undefined
-                                    }
-                                >
+                                <Link href={item.href}>
                                     {item.icon && (
                                         <item.icon className="h-4 w-4" />
                                     )}
@@ -76,7 +68,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 <Separator className="my-6 lg:hidden" />
 
                 <div className="flex-1 md:max-w-2xl">
-                    <section className="space-y-8 rounded-xl border bg-card p-4 shadow-xs sm:p-6">
+                    <section className="max-w-xl space-y-12">
                         {children}
                     </section>
                 </div>

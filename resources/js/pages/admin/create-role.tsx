@@ -10,10 +10,10 @@ export default function CreateRole({
     permissions: PermissionOption[];
 }) {
     return (
-        <div className="workspace-page">
+        <div className="space-y-6 p-4 sm:p-6">
             <Head title="Create role" />
             <header className="flex flex-wrap items-start justify-between gap-4">
-                <h1 className="page-title">Create role</h1>
+                <h1 className="text-2xl font-semibold">Create role</h1>
                 <BackButton href={index()} />
             </header>
             <RoleForm permissions={permissions} />

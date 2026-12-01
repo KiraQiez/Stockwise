@@ -51,7 +51,7 @@ export default function Transfers({
                 )
             }
         >
-            <div className="table-surface">
+            <div className="overflow-hidden rounded-lg border bg-card">
                 <InventoryTable
                     headings={[
                         'Transfer',

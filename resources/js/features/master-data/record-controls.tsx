@@ -1,7 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { Archive, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -17,9 +16,9 @@ import { Errors } from '@/features/identity/admin-controls';
 
 export function RecordStatus({ archived }: { archived: boolean }) {
     return (
-        <Badge variant={archived ? 'secondary' : 'success'}>
+        <span className={archived ? 'text-muted-foreground' : 'font-medium'}>
             {archived ? 'Archived' : 'Active'}
-        </Badge>
+        </span>
     );
 }
 

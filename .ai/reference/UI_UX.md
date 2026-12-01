@@ -1,6 +1,6 @@
 # UI and UX
 
-Follow the [StockWise design guide](../../DESIGN.md) for the application shell, visual tokens, and reusable components. Use Tailwind 4 and the existing Radix-based primitives. Keep the same labels for stock quantities throughout the app. A user should be able to tell which warehouse and location they are viewing and whether a quantity is available, reserved, on hand, or in transit.
+Use the starter application shell, side navigation, settings and authentication layouts, Tailwind 4 theme tokens, and existing Radix-based primitives. Keep the same labels for stock quantities throughout the app. A user should be able to tell which warehouse and location they are viewing and whether a quantity is available, reserved, on hand, or in transit.
 
 ## Navigation and screens
 

@@ -69,7 +69,10 @@ export default function Capacities({
                     defaultValue={filters.search}
                 />
             </TableFilters>
-            <form onSubmit={save} className="table-surface">
+            <form
+                onSubmit={save}
+                className="overflow-hidden rounded-lg border bg-card"
+            >
                 <InventoryTable
                     headings={['Product', 'Current stock', 'Max capacity']}
                     empty={

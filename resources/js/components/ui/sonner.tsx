@@ -12,21 +12,11 @@ function Toaster({ ...props }: ToasterProps) {
             theme={appearance}
             className="toaster group"
             position="bottom-right"
-            richColors
             style={
                 {
                     '--normal-bg': 'var(--popover)',
                     '--normal-text': 'var(--popover-foreground)',
                     '--normal-border': 'var(--border)',
-                    '--success-bg': 'var(--success-surface)',
-                    '--success-text': 'var(--success)',
-                    '--success-border': 'var(--success)',
-                    '--warning-bg': 'var(--warning-surface)',
-                    '--warning-text': 'var(--warning)',
-                    '--warning-border': 'var(--warning)',
-                    '--error-bg': 'var(--danger-surface)',
-                    '--error-text': 'var(--danger)',
-                    '--error-border': 'var(--danger)',
                 } as React.CSSProperties
             }
             {...props}

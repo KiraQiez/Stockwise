@@ -42,10 +42,10 @@ export default function Warehouses({
     filters: { search?: string; status?: string };
 }) {
     return (
-        <div className="workspace-page">
+        <div className="space-y-6 p-4 sm:p-6">
             <Head title="Warehouses" />
             <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="page-title">Warehouses</h1>
+                <h1 className="text-2xl font-semibold">Warehouses</h1>
                 {canManage && (
                     <Button asChild>
                         <Link href={create()}>Create warehouse</Link>
@@ -75,11 +75,11 @@ export default function Warehouses({
                     ]}
                 />
             </TableFilters>
-            <div className="table-surface">
+            <div className="overflow-hidden rounded-lg border bg-card">
                 {warehouses.data.length ? (
                     <div className="overflow-x-auto">
-                        <table className="data-table">
-                            <thead className="border-b">
+                        <table className="w-full text-left text-sm">
+                            <thead className="border-b bg-muted/50">
                                 <tr>
                                     {columns.map((column) => (
                                         <SortHeader

@@ -67,7 +67,7 @@ function CapacityBar({ percentage }: { percentage: string }) {
                 <div
                     className={
                         over
-                            ? 'h-full rounded-full bg-warning'
+                            ? 'h-full rounded-full bg-amber-600 dark:bg-amber-400'
                             : 'h-full rounded-full bg-primary'
                     }
                     style={{ width: `${fill}%` }}
@@ -117,7 +117,7 @@ export default function Inventory({
                 />
             </TableFilters>
             {warehouses && (
-                <div className="table-surface">
+                <div className="overflow-hidden rounded-lg border bg-card">
                     <InventoryTable
                         headings={['Warehouse', 'Capacity used', 'Actions']}
                         empty={
@@ -202,7 +202,7 @@ export default function Inventory({
                 </div>
             )}
             {balances && (
-                <div className="table-surface">
+                <div className="overflow-hidden rounded-lg border bg-card">
                     <InventoryTable
                         headings={[
                             'Product',

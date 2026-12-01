@@ -40,11 +40,13 @@ export function InventoryFrame({
     children: ReactNode;
 }) {
     return (
-        <div className="workspace-page">
+        <div className="space-y-6 p-4 sm:p-6">
             <Head title={title} />
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div className="max-w-2xl space-y-1.5">
-                    <h1 className="page-title">{title}</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        {title}
+                    </h1>
                     {description && (
                         <p className="text-sm leading-relaxed text-muted-foreground">
                             {description}
@@ -142,8 +144,8 @@ export function InventoryTable({
 
     return (
         <div className="overflow-x-auto">
-            <table className="data-table">
-                <thead className="border-b">
+            <table className="w-full text-left text-sm">
+                <thead className="border-b bg-muted/50">
                     <tr>
                         {headings.map((label) => (
                             <th

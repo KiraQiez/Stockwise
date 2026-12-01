@@ -25,7 +25,7 @@ function NavIcon({ icon: Icon }: Pick<NavItem, 'icon'>) {
         Icon && (
             <Icon
                 aria-hidden="true"
-                className="in-[[data-active=true]]:fill-current in-[[data-active=true]]:[&.lucide-shield-check>path:last-child]:stroke-sidebar-primary"
+                className="in-[[data-active=true]]:fill-current in-[[data-active=true]]:[&.lucide-shield-check>path:last-child]:stroke-sidebar-accent"
             />
         )
     );
@@ -111,7 +111,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+            <SidebarGroupLabel>Platform</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) =>
                     item.children?.length ? (
@@ -131,12 +131,6 @@ export function NavMain({ items }: { items: NavItem[] }) {
                             >
                                 <Link
                                     href={item.href}
-                                    aria-current={
-                                        (item.isActive ??
-                                        isCurrentUrl(item.href))
-                                            ? 'page'
-                                            : undefined
-                                    }
                                     prefetch
                                     onClick={() => setOpenMobile(false)}
                                 >
