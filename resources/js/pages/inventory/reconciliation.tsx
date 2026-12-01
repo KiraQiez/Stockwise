@@ -1,5 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
+import { BackButton } from '@/components/back-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -60,11 +61,7 @@ export default function Reconciliation({
     return (
         <InventoryFrame
             title="Stock checks"
-            action={
-                <Button asChild variant="outline">
-                    <Link href={index()}>Back to balances</Link>
-                </Button>
-            }
+            action={<BackButton href={index()} />}
             description="Check whether current stock balances agree with the ledger, open reservations, and transfers still in transit. Open the ledger for a flagged item to investigate where the numbers diverged."
         >
             <section className="overflow-hidden rounded-lg border bg-card">

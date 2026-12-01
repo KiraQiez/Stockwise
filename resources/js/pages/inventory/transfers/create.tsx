@@ -1,6 +1,7 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { BackButton } from '@/components/back-button';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
 import { Field, FilterSelect } from '@/features/identity/admin-controls';
@@ -47,11 +48,7 @@ export default function CreateTransfer({
     return (
         <InventoryFrame
             title="Create transfer"
-            action={
-                <Button asChild variant="outline">
-                    <Link href={index()}>Back to transfers</Link>
-                </Button>
-            }
+            action={<BackButton href={index()} />}
         >
             <OperationForm
                 action={store()}

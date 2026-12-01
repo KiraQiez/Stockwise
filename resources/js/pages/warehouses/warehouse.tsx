@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/ui/button';
 import {
     Errors,
@@ -89,9 +90,7 @@ function WarehouseEditor({
             <Head title={title} />
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-2xl font-semibold">{title}</h1>
-                <Button variant="outline" asChild>
-                    <Link href={index()}>Back to warehouses</Link>
-                </Button>
+                <BackButton href={index()} />
             </header>
             <Form
                 action={warehouse ? update(warehouse.id) : store()}
@@ -646,14 +645,7 @@ function LocationEditor({
                         </section>
                     </div>
                     <div className="flex flex-wrap justify-end gap-2 border-t px-4 py-3 sm:px-6">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                            disabled={processing}
-                        >
-                            Cancel
-                        </Button>
+                        <BackButton onClick={onClose} disabled={processing} />
                         <Button type="submit" disabled={processing}>
                             {location ? 'Save location' : 'Add location'}
                         </Button>

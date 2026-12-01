@@ -1,7 +1,6 @@
-import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { BackButton } from '@/components/back-button';
 import { DatePicker } from '@/components/date-picker';
-import { Button } from '@/components/ui/button';
 import { FilterSelect } from '@/features/identity/admin-controls';
 import {
     InventoryFrame,
@@ -68,19 +67,11 @@ export default function Posting({
                 count ? 'Count stock' : kind ? operations[kind] : 'Post stock'
             }
             action={
-                <Button asChild variant="outline">
-                    <Link
-                        href={
-                            kind === 'reserve' && !count
-                                ? reservations()
-                                : index()
-                        }
-                    >
-                        {kind === 'reserve' && !count
-                            ? 'Back to reservations'
-                            : 'Back to balances'}
-                    </Link>
-                </Button>
+                <BackButton
+                    href={
+                        kind === 'reserve' && !count ? reservations() : index()
+                    }
+                />
             }
         >
             <OperationForm

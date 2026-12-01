@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -126,13 +127,7 @@ function ReferenceEditor({
                             <Errors errors={errors} />
                             <DialogFooter>
                                 <DialogClose asChild>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={processing}
-                                    >
-                                        Cancel
-                                    </Button>
+                                    <BackButton disabled={processing} />
                                 </DialogClose>
                                 <Button type="submit" disabled={processing}>
                                     {reference ? 'Save changes' : title}

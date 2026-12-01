@@ -1,6 +1,5 @@
-import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { BackButton } from '@/components/back-button';
 import { Field, FilterSelect } from '@/features/identity/admin-controls';
 import {
     InventoryFrame,
@@ -54,11 +53,7 @@ export default function TransferDetail({
     return (
         <InventoryFrame
             title={`Transfer #${transfer.id}`}
-            action={
-                <Button asChild variant="outline">
-                    <Link href={index()}>Back to transfers</Link>
-                </Button>
-            }
+            action={<BackButton href={index()} />}
         >
             <section className="overflow-hidden rounded-lg border bg-card">
                 <dl className="grid gap-4 border-b p-4 sm:grid-cols-3">

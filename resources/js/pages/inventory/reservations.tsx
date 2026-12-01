@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { BackButton } from '@/components/back-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FilterSelect, Pages } from '@/features/identity/admin-controls';
@@ -34,9 +35,7 @@ export default function Reservations({
             description="Set stock aside for a future shipment. Reserved units stay on hand at their location and are excluded from available stock."
             action={
                 <div className="flex flex-wrap gap-2">
-                    <Button asChild variant="outline">
-                        <Link href={index()}>Back to balances</Link>
-                    </Button>
+                    <BackButton href={index()} />
                     {canManage && (
                         <Button asChild>
                             <Link

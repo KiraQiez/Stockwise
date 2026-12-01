@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { BackButton } from '@/components/back-button';
 import DemoModeNotice from '@/components/demo-mode-notice';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/features/identity/admin-controls';
@@ -12,7 +13,10 @@ export default function CreateUser({ roles }: { roles: RoleOption[] }) {
     return (
         <div className="space-y-6 p-4 sm:p-6">
             <Head title="Create user" />
-            <h1 className="text-2xl font-semibold">Create user</h1>
+            <header className="flex flex-wrap items-start justify-between gap-4">
+                <h1 className="text-2xl font-semibold">Create user</h1>
+                <BackButton href={index()} />
+            </header>
 
             <Form
                 {...store.form()}

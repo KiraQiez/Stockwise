@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { ImagePlus, Package } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/ui/button';
 import {
     Errors,
@@ -101,11 +102,7 @@ export default function ProductEditor({
                         <RecordStatus archived={Boolean(product.archived_at)} />
                     )}
                 </div>
-                {product && (
-                    <Button variant="outline" asChild>
-                        <Link href={index()}>Back to catalog</Link>
-                    </Button>
-                )}
+                <BackButton href={index()} />
             </header>
             {!hasReferences && (
                 <p className="rounded-lg border bg-muted p-4 text-sm">

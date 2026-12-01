@@ -1,6 +1,6 @@
 import { Form, Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/ui/button';
 import { Errors, Field } from '@/features/identity/admin-controls';
 import type { Account, RoleOption } from '@/features/identity/admin-controls';
@@ -67,12 +67,7 @@ export default function User({ account, can, roles }: Props) {
                         <span className="capitalize">{account.status}</span>
                     </p>
                 </div>
-                <Button variant="outline" asChild>
-                    <Link href={index()}>
-                        <ArrowLeft aria-hidden="true" />
-                        Back to users
-                    </Link>
-                </Button>
+                <BackButton href={index()} />
             </header>
             <form
                 onSubmit={saveUser}
