@@ -22,8 +22,7 @@ export default function Dashboard() {
                         <>
                             <h2 className="font-medium">Warehouse inventory</h2>
                             <p className="max-w-sm text-sm text-muted-foreground">
-                                View stock balances, transfers, reservations and
-                                movement history.
+                                View stock balances and the inventory ledger.
                             </p>
                             <Button asChild variant="outline">
                                 <Link href={inventory()}>Open inventory</Link>

@@ -20,13 +20,12 @@ import {
     reconciliation,
     reservations,
 } from '@/routes/inventory';
-import { index as transfers } from '@/routes/inventory/transfers';
 import { index as warehouses } from '@/routes/warehouses';
 import type { NavItem } from '@/types';
 
 function useInventoryNavigation(): NavItem[] {
     const { component } = usePage();
-    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+    const { isCurrentUrl } = useCurrentUrl();
 
     return [
         {
@@ -37,11 +36,6 @@ function useInventoryNavigation(): NavItem[] {
                 [inventory(), posting(), reconciliation(), reservations()].some(
                     (route) => isCurrentUrl(route),
                 ),
-        },
-        {
-            title: 'Transfers',
-            href: transfers(),
-            isActive: isCurrentOrParentUrl(transfers()),
         },
         {
             title: 'Ledger',

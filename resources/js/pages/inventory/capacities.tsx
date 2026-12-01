@@ -1,5 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
-import { Eye } from 'lucide-react';
+import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/ui/button';
@@ -40,7 +39,6 @@ export default function Capacities({
     const form = useForm<{ capacities: Record<string, string> }>({
         capacities: {},
     });
-    const view = index({ query: { warehouse: warehouse.id } });
 
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -56,16 +54,7 @@ export default function Capacities({
         <InventoryFrame
             title="Edit warehouse capacities"
             description={`${warehouse.code} · ${warehouse.name}`}
-            action={
-                <div className="flex items-center gap-2">
-                    <BackButton href={index()} />
-                    <Button asChild variant="outline">
-                        <Link href={view}>
-                            <Eye aria-hidden="true" /> View
-                        </Link>
-                    </Button>
-                </div>
-            }
+            action={<BackButton href={index()} />}
         >
             <TableFilters
                 action={edit.url(warehouse.id)}

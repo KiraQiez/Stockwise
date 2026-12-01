@@ -11,7 +11,6 @@ import {
     quantity,
 } from '@/features/inventory/controls';
 import { correct, history } from '@/routes/inventory';
-import { show } from '@/routes/inventory/transfers';
 
 type Movement = {
     id: number;
@@ -99,16 +98,11 @@ function LedgerDateFilters({ filters }: { filters: LedgerFilters }) {
                             <Button
                                 type="submit"
                                 disabled={processing || invalidRange}
-                                className="h-10"
                             >
                                 Apply
                             </Button>
                             {hasAppliedDates ? (
-                                <Button
-                                    asChild
-                                    variant="ghost"
-                                    className="h-10"
-                                >
+                                <Button asChild variant="outline">
                                     <Link
                                         href={history({
                                             query: {
@@ -123,8 +117,7 @@ function LedgerDateFilters({ filters }: { filters: LedgerFilters }) {
                             ) : (
                                 <Button
                                     type="button"
-                                    variant="ghost"
-                                    className="h-10"
+                                    variant="outline"
                                     disabled={processing || (!from && !through)}
                                     onClick={() => {
                                         setFrom('');
@@ -246,15 +239,10 @@ export default function History({
                                         <p>Movement #{movement.id}</p>
                                         {movement.origin_type === 'transfer' &&
                                             movement.origin_id !== null && (
-                                                <Link
-                                                    className="underline"
-                                                    href={show(
-                                                        movement.origin_id,
-                                                    )}
-                                                >
+                                                <p>
                                                     Transfer #
                                                     {movement.origin_id}
-                                                </Link>
+                                                </p>
                                             )}
                                         {movement.origin_type ===
                                             'reservation' &&

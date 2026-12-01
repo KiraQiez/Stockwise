@@ -1,11 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Ellipsis, Eye, Pencil } from 'lucide-react';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Eye, Pencil } from 'lucide-react';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/ui/button';
 import { Field, Pages, TableFilters } from '@/features/identity/admin-controls';
@@ -15,14 +9,7 @@ import {
     InventoryTable,
     quantity,
 } from '@/features/inventory/controls';
-import {
-    history,
-    index,
-    posting,
-    reconciliation,
-    reservations,
-} from '@/routes/inventory';
-
+import { history, index, posting } from '@/routes/inventory';
 import { edit } from '@/routes/inventory/balances';
 
 type LocationBalance = {
@@ -95,9 +82,6 @@ export default function Inventory({
     warehouse,
     filters,
     warehouses,
-    canReceive,
-    canDispatch,
-    canAdjust,
     canCount,
     canEditCapacity,
 }: {
@@ -105,9 +89,6 @@ export default function Inventory({
     warehouse: Warehouse | null;
     filters: { search?: string; warehouse?: number };
     warehouses: Page<WarehouseSummary> | null;
-    canReceive: boolean;
-    canDispatch: boolean;
-    canAdjust: boolean;
     canCount: boolean;
     canEditCapacity: boolean;
 }) {
@@ -115,60 +96,7 @@ export default function Inventory({
         <InventoryFrame
             title={warehouse ? warehouse.name : 'Stock balances'}
             description={warehouse?.code}
-            action={
-                <div className="flex flex-wrap items-center gap-2">
-                    {warehouse && <BackButton href={index()} />}
-                    {canReceive && (
-                        <Button asChild>
-                            <Link
-                                href={posting({ query: { kind: 'receive' } })}
-                            >
-                                Receive stock
-                            </Link>
-                        </Button>
-                    )}
-                    {canDispatch && (
-                        <Button
-                            asChild
-                            variant={canReceive ? 'outline' : 'default'}
-                        >
-                            <Link
-                                href={posting({ query: { kind: 'dispatch' } })}
-                            >
-                                Dispatch stock
-                            </Link>
-                        </Button>
-                    )}
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="outline">
-                                <Ellipsis aria-hidden="true" /> More
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            {canAdjust && (
-                                <DropdownMenuItem asChild>
-                                    <Link
-                                        href={posting({
-                                            query: { kind: 'adjust' },
-                                        })}
-                                    >
-                                        Adjust stock
-                                    </Link>
-                                </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem asChild>
-                                <Link href={reservations()}>Reservations</Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                                <Link href={reconciliation()}>
-                                    Stock checks
-                                </Link>
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            }
+            action={warehouse && <BackButton href={index()} />}
         >
             <TableFilters
                 key={warehouse?.id ?? 'overview'}

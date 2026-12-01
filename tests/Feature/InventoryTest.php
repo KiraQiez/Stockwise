@@ -231,10 +231,13 @@ test('warehouse capacity editing lists active products and saves changes atomica
         ->component('inventory/capacities')->has('products.data', 2));
 
     $this->patch($update, ['capacities' => [$product->id => '50', $unstocked->id => '10.5']])
-        ->assertSessionHasErrors('capacities.'.$unstocked->id);
+        ->assertSessionHasErrors('capacities.'.$unstocked->id)
+        ->assertInertiaFlashMissing('toast');
     $this->assertDatabaseCount('stock_capacities', 0);
     $this->patch($update, ['capacities' => [$archived->id => '100']])->assertSessionHasErrors('capacities.'.$archived->id);
-    $this->from($edit)->patch($update, ['capacities' => [$product->id => '50', $unstocked->id => '10']])->assertRedirect($edit);
+    $this->from($edit)->patch($update, ['capacities' => [$product->id => '50', $unstocked->id => '10']])
+        ->assertRedirect($edit)
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Warehouse capacities saved.']);
     $this->assertDatabaseHas('stock_capacities', ['product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'maximum' => '50']);
     $this->assertDatabaseMissing('stock_capacities', ['warehouse_id' => $destination->warehouse_id]);
     $this->get(route('inventory.index', ['warehouse' => $warehouse->id, 'search' => $unstocked->sku]))

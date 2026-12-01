@@ -41,9 +41,6 @@ class InventoryController
             'balances' => $warehouse ? $stock->products($warehouse, $search, $perPage) : null,
             'filters' => $filters,
             'canPost' => $request->user()->canAny([Capability::ReceiveStock->value, Capability::DispatchStock->value, Capability::AdjustStock->value]),
-            'canReceive' => $request->user()->can(Capability::ReceiveStock->value),
-            'canDispatch' => $request->user()->can(Capability::DispatchStock->value),
-            'canAdjust' => $request->user()->can(Capability::AdjustStock->value),
             'canEditCapacity' => $request->user()->can(Capability::ManageStockThresholds->value),
             'canCount' => $request->user()->can(Capability::ReconcileStock->value),
         ]);
@@ -72,6 +69,7 @@ class InventoryController
             'capacities.*' => ['nullable', 'string', 'max:22'],
         ]);
         $capacity->configureWarehouse($request->user(), $warehouse, $data['capacities']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Warehouse capacities saved.']);
 
         return back();
     }
